@@ -205,9 +205,8 @@ public class CarritoController {
                         1,
                         combo.getId()
                 ));
+                agregado = true;
             }
-
-            agregado = true;
         }
 
         List<CarritoItem> carritoFinal = getCarrito(session);

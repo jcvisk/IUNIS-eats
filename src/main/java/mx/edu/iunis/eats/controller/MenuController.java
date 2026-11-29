@@ -11,22 +11,20 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 import mx.edu.iunis.eats.domain.Combo;
 import mx.edu.iunis.eats.service.ComboService;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class MenuController {
 
     @Autowired
     private ComboService comboService;
-
     @Autowired
     private PlatilloService platilloService;
     @Autowired
@@ -39,10 +37,33 @@ public class MenuController {
     private NotificacionRepository notificacionRepository;
 
     @GetMapping("/menu")
-    public String showMenu(Model model) {
+    public String showMenu(Model model, HttpSession session) {
         model.addAttribute("appName", "IUNIS Eats");
         model.addAttribute("platillos", platilloService.obtenerTodos());
         model.addAttribute("combos", comboService.listarTodos());
+
+        // Recuperar el carrito de la sesión
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        // Calcular cantidad y total
+        int cantidadCarrito = 0;
+        BigDecimal totalCarrito = BigDecimal.ZERO;
+
+        if (carrito != null) {
+            cantidadCarrito = carrito.stream()
+                    .mapToInt(CarritoItem::getCantidad)
+                    .sum();
+
+            totalCarrito = carrito.stream()
+                    .map(CarritoItem::getSubtotal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        model.addAttribute("cantidadCarrito", cantidadCarrito);
+        model.addAttribute("totalCarrito", totalCarrito);
+
         return "estudiante/menu";
     }
 

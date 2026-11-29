@@ -60,13 +60,23 @@
     </div>
 
     <!-- Barra flotante dinámica (AHORA SÍ DENTRO DEL FRAGMENTO) -->
-    <div id="floatingCart" class="carrito-flotante" style="display: none; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
+    <div id="floatingCart"
+         class="carrito-flotante"
+         th:style="${cantidadCarrito > 0} ?
+        'display: flex; transform: translateY(0); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);' :
+        'display: none; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);'">
         <div class="carrito-info">
             <div class="carrito-label">Tu selección</div>
             <div class="carrito-resumen">
-                <strong id="cartCount">0 ítems</strong>
+                <strong id="cartCount"
+                        th:text="${cantidadCarrito} + (${cantidadCarrito == 1} ? ' ítem' : ' ítems')">
+                    0 ítems
+                </strong>
                 <span>·</span>
-                <strong id="cartTotal">$0.00</strong>
+                <strong id="cartTotal"
+                        th:text="'$' + ${#numbers.formatDecimal(totalCarrito, 1, 2)}">
+                    $0.00
+                </strong>
             </div>
         </div>
         <a th:href="@{/carrito}" class="btn-ambar">Ver pedido</a>
@@ -115,6 +125,7 @@
 
                 <form th:action="@{/carrito/agregar-combo/{id}(id=${c.id})}"
                       method="post"
+                      class="form-agregar-combo"
                       style="margin-top: 12px;">
 
                     <button class="btn-primary btn-full"
@@ -196,6 +207,12 @@
             const floatingCart = document.getElementById('floatingCart');
             const cartCount = document.getElementById('cartCount');
             const cartTotal = document.getElementById('cartTotal');
+            const navbarCount = document.getElementById('carrito-contador');
+
+            if (navbarCount) {
+                navbarCount.textContent = count;
+                navbarCount.style.display = count > 0 ? 'inline-flex' : 'none';
+            }
 
             if (count > 0) {
                 cartCount.textContent = count + (count === 1 ? ' ítem' : ' ítems');
@@ -205,6 +222,56 @@
                 setTimeout(() => { floatingCart.style.transform = 'translateY(0)'; }, 10);
             }
         }
+
+        document.querySelectorAll('.form-agregar-combo').forEach(form => {
+            form.addEventListener('submit', async function(event) {
+                event.preventDefault();
+
+                const button = form.querySelector('button[type="submit"]');
+                const originalText = button.textContent;
+
+                button.disabled = true;
+                button.textContent = 'Agregando...';
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            [csrfHeader]: csrfToken,
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('No se pudo agregar el combo.');
+                    }
+
+                    const data = await response.json();
+
+                    if (!data.success) {
+                        throw new Error('El combo o alguno de sus platillos no está disponible.');
+                    }
+
+                    updateCartUI(data.count, data.total);
+
+                    button.textContent = '¡Agregado!';
+
+                } catch (error) {
+                    console.error(error);
+                    alert(error.message);
+                    button.textContent = originalText;
+
+                } finally {
+                    button.disabled = false;
+
+                    if (button.textContent === '¡Agregado!') {
+                        setTimeout(() => {
+                            button.textContent = originalText;
+                        }, 1000);
+                    }
+                }
+            });
+        });
     </script>
 
 </th:block>

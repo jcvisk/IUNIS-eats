@@ -5,46 +5,47 @@
 
 <th:block th:fragment="content">
 
-    <div class="home-hero" style="padding-top: 40px;">
-        <div class="hero-content">
-            <p class="eyebrow">Cafetería universitaria</p>
-            <h1>Tu comida, <span style="color: var(--verde);">lista para el receso.</span></h1>
-            <p class="description">
-                Consulta el menú con anticipación, realiza tu pedido y recógelo en la cafetería durante el receso sin hacer filas.
-            </p>
-            <div class="hero-actions">
-                <a th:href="@{/menu}" class="btn-ambar">Ver Menú</a>
-                <a href="#como-funciona" class="btn-outline">Conocer el servicio</a>
+    <div class="home-dashboard">
+
+        <!-- Saludo -->
+        <div class="page-header" style="margin-bottom: 32px;">
+            <p class="eyebrow" style="color: var(--ambar);">Bienvenido de nuevo</p>
+            <h1 class="page-title" th:text="'Hola, ' + ${nombreUsuario} + ' 👋'">Hola, Estudiante</h1>
+            <p class="page-subtitle">Este es el resumen de tu actividad en la cafetería.</p>
+        </div>
+
+        <!-- CASO 1: Si hay un pedido activo -->
+        <div th:if="${pedidoActivo != null}" class="active-order-card">
+            <div class="active-order-header">
+                <h2>Tu pedido está en camino</h2>
+                <span class="badge"
+                      th:classappend="${pedidoActivo.estado == 'PENDIENTE' ? 'badge-danger' : 'badge-success'}"
+                      th:text="${pedidoActivo.estado}">ESTADO</span>
             </div>
+
+            <div class="active-order-body">
+                <div>
+                    <p style="color: var(--texto-sec); margin: 0;">Folio</p>
+                    <strong style="font-size: 1.5rem;" th:text="'#' + ${pedidoActivo.id}">#00</strong>
+                </div>
+                <div style="text-align: right;">
+                    <p style="color: var(--texto-sec); margin: 0;">Total</p>
+                    <strong style="font-size: 1.5rem; color: var(--ambar);" th:text="'$' + ${#numbers.formatDecimal(pedidoActivo.total, 1, 2)}">$0.00</strong>
+                </div>
+            </div>
+
+            <a th:href="@{/mis-pedidos}" class="btn-primary btn-full" style="margin-top: 16px;">Ver estado detallado</a>
         </div>
-    </div>
 
-    <div class="how-section" id="como-funciona" style="padding-top: 40px; padding-bottom: 60px;">
-        <div class="section-heading">
-            <p class="eyebrow">IUNIS Eats</p>
-            <h2>Así funciona</h2>
-            <p>El proceso está pensado para que puedas realizar tu pedido antes de llegar a la cafetería.</p>
+        <!-- CASO 2: Empty State (Si no hay pedidos activos o es nuevo) -->
+        <div th:if="${pedidoActivo == null}" class="empty-state-card">
+            <img th:src="@{/images/logo-iunis-eats.png}" alt="IUNIS Eats" style="height: 80px; margin: 0 auto 24px auto;">
+            <h2 class="page-title">Aún no tienes pedidos activos</h2>
+            <p class="page-subtitle">Parece que no has pedido nada hoy. Consulta el menú y haz tu primer pedido antes de que se acabe lo más rico.</p>
+
+            <a th:href="@{/menu}" class="btn-pill btn-ambar-lg" style="margin-top: 24px;">Explorar el Menú</a>
         </div>
 
-        <div class="feature-grid">
-            <article class="feature-card">
-                <div class="feature-number">01</div>
-                <h3>Consulta</h3>
-                <p>Revisa anticipadamente los platillos y precios disponibles.</p>
-            </article>
-
-            <article class="feature-card">
-                <div class="feature-number">02</div>
-                <h3>Pide</h3>
-                <p>Realiza tu pedido antes del límite establecido para el periodo de servicio.</p>
-            </article>
-
-            <article class="feature-card">
-                <div class="feature-number">03</div>
-                <h3>Recoge</h3>
-                <p>Durante el receso, recoge tu pedido preparado y realiza el pago en la cafetería.</p>
-            </article>
-        </div>
     </div>
 
 </th:block>

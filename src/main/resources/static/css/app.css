@@ -1567,3 +1567,162 @@ img { max-width: 100%; display: block; }
     color: var(--rojo);
     border-color: var(--rojo);
 }
+/* ============================================================
+   HOME - ESTILO CAMPUS FRESH
+   ============================================================ */
+
+/* Hero Section */
+.home-hero {
+    padding: 60px 20px 80px 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: left; /* Alineado a la izquierda se ve más moderno */
+}
+
+.hero-content {
+    max-width: 700px;
+}
+
+.hero-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: var(--verde);
+    line-height: 1.1;
+    margin: 12px 0 20px 0;
+    letter-spacing: -0.03em;
+}
+
+.hero-title span {
+    color: var(--ambar); /* Resalta la segunda parte del título en ámbar */
+}
+
+.hero-subtitle {
+    font-size: 1.15rem;
+    color: var(--texto-sec);
+    line-height: 1.6;
+    margin-bottom: 32px;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* Botones grandes para el Home */
+.btn-pill {
+    border-radius: 50px;
+    padding: 16px 32px;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-ambar-lg {
+    background-color: var(--ambar);
+    color: var(--blanco);
+    border: none;
+    box-shadow: 0 4px 12px rgba(199, 127, 28, 0.2);
+}
+.btn-ambar-lg:hover {
+    background-color: var(--ambar-oscuro);
+    transform: translateY(-2px);
+}
+
+.btn-outline-lg {
+    background-color: transparent;
+    color: var(--texto);
+    border: 2px solid var(--borde);
+}
+.btn-outline-lg:hover {
+    border-color: var(--verde);
+    color: var(--verde);
+    background-color: var(--verde-claro);
+}
+
+/* Sección "Cómo funciona" */
+.how-section {
+    background-color: var(--blanco);
+    padding: 80px 20px;
+    border-top: 1px solid var(--borde-suave);
+}
+
+.section-heading {
+    max-width: 1200px;
+    margin: 0 auto 48px auto;
+    text-align: center;
+}
+
+.section-heading h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: var(--verde);
+    margin: 8px 0;
+}
+
+.section-heading p {
+    color: var(--texto-sec);
+    font-size: 1.05rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Grid de 3 columnas para las tarjetas */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Tarjeta individual */
+.feature-card {
+    background-color: var(--fondo);
+    border: 1px solid var(--borde-suave);
+    border-radius: 16px;
+    padding: 32px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.05);
+    border-color: var(--verde-claro);
+}
+
+.feature-number {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--ambar); /* El número en ámbar resalta mucho */
+    margin-bottom: 16px;
+}
+
+.feature-card h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--texto);
+    margin-bottom: 8px;
+}
+
+.feature-card p {
+    color: var(--texto-sec);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* Responsive para móviles */
+@media (max-width: 768px) {
+    .hero-title { font-size: 2.5rem; }
+    .hero-actions { flex-direction: column; }
+    .btn-pill { width: 100%; }
+    .how-section { padding: 40px 20px; }
+}

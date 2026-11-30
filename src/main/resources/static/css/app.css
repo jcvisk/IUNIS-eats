@@ -35,7 +35,7 @@ body {
 }
 
 h1, h2, h3 {
-    font-family: 'Merriweather', serif;
+    font-family: 'Outfit', sans-serif;
     line-height: 1.2;
 }
 
@@ -1725,4 +1725,118 @@ img { max-width: 100%; display: block; }
     .hero-actions { flex-direction: column; }
     .btn-pill { width: 100%; }
     .how-section { padding: 40px 20px; }
+}
+/* ============================================================
+   ADMIN DASHBOARD
+   ============================================================ */
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+/* Grid de 2 columnas para el gráfico y la tabla */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+}
+
+/* Tarjeta contenedora del dashboard */
+.dashboard-card {
+    background: var(--blanco);
+    border: 1px solid var(--borde-suave, #EAEAEA);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+}
+
+.dashboard-card .bloque-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--texto);
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+/* --- Gráfico de Barras CSS --- */
+.chart-container {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 220px;
+    gap: 16px;
+    padding-bottom: 30px; /* Espacio para las etiquetas */
+    position: relative;
+}
+
+.chart-bar-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1;
+    height: 100%;
+    position: relative;
+}
+
+.chart-bar {
+    width: 100%;
+    max-width: 50px;
+    background-color: var(--verde);
+    border-radius: 8px 8px 0 0;
+    transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s;
+    min-height: 10px;
+}
+
+.chart-bar-wrapper:hover .chart-bar {
+    background-color: var(--ambar); /* Cambia a ámbar al pasar el mouse */
+}
+
+.chart-value {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--verde);
+    margin-bottom: 8px;
+}
+
+.chart-label {
+    font-size: 0.75rem;
+    color: var(--texto-sec);
+    position: absolute;
+    bottom: -24px;
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Ajustes para las tarjetas de métricas */
+.grid-metricas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr; /* Una sola columna en pantallas chicas */
+    }
+}
+/*en caso de necesitar que sean forzadas las fuentes
+ */
+.page-title-admin,
+.dashboard-header h1,
+.dashboard-card .bloque-title {
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.02em;
 }

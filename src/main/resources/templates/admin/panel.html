@@ -4,40 +4,88 @@
 <body>
 
 <th:block th:fragment="content">
-    <h1 class="page-title-admin">Panel de cafetería</h1>
 
+    <div class="dashboard-header">
+        <div>
+            <h1 class="page-title-admin" style="margin-bottom: 4px;">Panel de control</h1>
+            <p style="color: var(--texto-sec); margin: 0;">Resumen de la operación de la cafetería hoy.</p>
+        </div>
+    </div>
+
+    <!-- 1. TARJETAS DE MÉTRICAS (KPIs) -->
     <div class="grid-metricas">
         <div class="metrica atencion">
             <div class="metrica-label">ATENCIÓN REQUERIDA</div>
-            <div class="metrica-value" th:text="${pedidosPendientes != null ? pedidosPendientes : 0}">0</div>
+            <div class="metrica-value" th:text="${pedidosPendientes}">0</div>
             <div class="metrica-desc">Pedidos pendientes</div>
         </div>
         <div class="metrica">
             <div class="metrica-label">EN COCINA</div>
-            <div class="metrica-value" th:text="${enCocina != null ? enCocina : 0}">0</div>
+            <div class="metrica-value" style="color: var(--ambar);" th:text="${enCocina}">0</div>
             <div class="metrica-desc">En preparación</div>
         </div>
         <div class="metrica">
             <div class="metrica-label">LISTOS PARA ENTREGA</div>
-            <div class="metrica-value" th:text="${listos != null ? listos : 0}">0</div>
+            <div class="metrica-value" style="color: var(--verde);" th:text="${listos}">0</div>
             <div class="metrica-desc">Por entregar</div>
         </div>
         <div class="metrica">
             <div class="metrica-label">CATÁLOGO</div>
-            <div class="metrica-value" th:text="${platillosActivos != null ? platillosActivos : 0}">0</div>
-            <div class="metrica-desc">Platillos activos hoy</div>
+            <div class="metrica-value" style="color: var(--texto);" th:text="${platillosActivos}">0</div>
+            <div class="metrica-desc">Platillos activos</div>
         </div>
     </div>
 
-    <section class="admin-bloque">
-        <h2 class="bloque-title">Accesos rápidos</h2>
-        <div class="accesos-rapidos">
-            <a th:href="@{/admin/menu}" class="btn-ambar">Publicar menú del día</a>
-            <a th:href="@{/admin/pedidos}" class="btn-verde">Ver pedidos pendientes</a>
-            <a th:href="@{/admin/platillos}" class="btn-outline">Gestionar platillos</a>
-            <a th:href="@{/admin/reportes}" class="btn-outline">Consultar reportes</a>
+    <!-- 2. SECCIÓN DE DOS COLUMNAS: Gráfico y Últimos Pedidos -->
+    <div class="dashboard-grid">
+
+        <!-- Columna Izquierda: Gráfico de barras -->
+        <div class="dashboard-card">
+            <h2 class="bloque-title">Platillos más solicitados</h2>
+            <div class="chart-container" th:if="${!#lists.isEmpty(topVentas)}">
+                <div class="chart-bar-wrapper" th:each="item : ${topVentas}">
+                    <div class="chart-value" th:text="${item.cantidad}">0</div>
+                    <div class="chart-bar" th:style="'height: ' + ${item.porcentaje} + '%'"></div>
+                    <div class="chart-label" th:text="${item.nombre}">Nombre</div>
+                </div>
+            </div>
+            <p th:if="${#lists.isEmpty(topVentas)}" style="color: var(--texto-sec); text-align: center; margin-top: 40px;">
+                Aún no hay ventas registradas hoy.
+            </p>
         </div>
-    </section>
+
+        <!-- Columna Derecha: Últimos Pedidos -->
+        <div class="dashboard-card">
+            <h2 class="bloque-title">Últimos pedidos recibidos</h2>
+            <table class="tabla-admin" style="width: 100%; font-size: 0.85rem;">
+                <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Estudiante</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${ultimosPedidos}">
+                    <td><strong th:text="'#' + ${p.id}">#0</strong></td>
+                    <td th:text="${p.idUsuario}">20230145</td>
+                    <td style="color: var(--ambar); font-weight: 600;" th:text="'$' + ${#numbers.formatDecimal(p.total, 1, 2)}">$0.00</td>
+                    <td>
+                            <span class="badge"
+                                  th:classappend="${p.estado == 'PENDIENTE' ? 'badge-danger' : 'badge-success'}"
+                                  th:text="${p.estado}">ESTADO</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(ultimosPedidos)}">
+                    <td colspan="4" style="text-align: center; color: var(--texto-sec); padding: 20px;">No hay pedidos aún.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
 </th:block>
 
 </body>

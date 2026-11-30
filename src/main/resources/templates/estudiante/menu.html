@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/base-estudiante :: layout(~{::content})}">
@@ -11,198 +12,460 @@
         <h1 class="menu-title">¿Qué se te antoja hoy?</h1>
     </div>
 
-    <!-- Tabs de categorías -->
-    <div class="tabs-categoria">
-        <button type="button" class="tab active" data-categoria="todos">Todos</button>
-        <button type="button" class="tab" data-categoria="comida">Comidas</button>
-        <button type="button" class="tab" data-categoria="bebida">Bebidas</button>
-        <button type="button" class="tab" data-categoria="snack">Snacks</button>
-    </div>
+    <!-- ==================== DESAYUNO ==================== -->
+    <section id="seccionDesayuno">
 
-    <!-- Grid de platillos -->
-    <div class="grid-platillos">
-        <article class="card-platillo" th:each="p : ${platillos}" th:attr="data-categoria=${#strings.toLowerCase(p.categoria)}">
-
-            <div class="card-image">
-                <img th:if="${p.imagen != null and !p.imagen.isEmpty()}"
-                     th:src="${p.imagen}"
-                     th:alt="${p.nombre}">
-                <div th:unless="${p.imagen != null and !p.imagen.isEmpty()}"
-                     class="image-placeholder">Imagen</div>
-            </div>
-
-            <div class="card-body">
-                <div class="card-info">
-                    <h3 th:text="${p.nombre}">Nombre</h3>
-                    <p th:text="${p.descripcion}">Descripción</p>
-                </div>
-
-                <div class="card-bottom">
-                    <span class="price" th:text="'$' + ${#numbers.formatDecimal(p.precio, 1, 2)}">$0.00</span>
-
-                    <!-- Quitamos el <form> porque el AJAX no lo necesita -->
-                    <button class="btn-add-circle"
-                            type="button"
-                            th:disabled="${!p.disponibilidad}"
-                            th:onclick="|addToCart(${p.id}, this)|"
-                            th:text="${p.disponibilidad} ? '+' : '✕'">
-                        +
-                    </button>
-                </div>
-            </div>
-
-        </article>
-
-        <div th:if="${platillos == null or platillos.isEmpty()}"
-             style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
-            Aún no hay platillos publicados.
+        <div class="page-header">
+            <p class="eyebrow">Primer servicio</p>
+            <h2 class="page-title">Desayuno</h2>
+            <p class="page-subtitle">
+                Descubre las opciones disponibles para comenzar tu día.
+            </p>
         </div>
-    </div>
 
-    <!-- Barra flotante dinámica (AHORA SÍ DENTRO DEL FRAGMENTO) -->
-    <div id="floatingCart" class="carrito-flotante" style="display: none; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
+        <!-- Aviso de pedidos cerrados -->
+        <div th:if="${pedidosDesayunoHabilitados != true}"
+             style="text-align: center; padding: 15px; margin-bottom: 20px;
+                    background: #fff3cd; color: #856404; border-radius: 10px;">
+            <strong>Los pedidos de desayuno están cerrados por el momento.</strong>
+            <p style="margin: 5px 0 0;">
+                Puedes consultar el menú, pero no realizar pedidos.
+            </p>
+        </div>
+
+        <!-- Filtros de desayuno -->
+        <div class="tabs-categoria" data-filtros="DESAYUNO">
+            <button type="button" class="tab active" data-categoria="todos">Todos</button>
+            <button type="button" class="tab" data-categoria="comida">Comidas</button>
+            <button type="button" class="tab" data-categoria="bebida">Bebidas</button>
+            <button type="button" class="tab" data-categoria="snack">Snacks</button>
+        </div>
+
+        <!-- Platillos de desayuno -->
+        <div class="grid-platillos">
+
+            <article class="card-platillo"
+                     th:each="p : ${platillosDesayuno}"
+                     th:attr="data-categoria=${#strings.toLowerCase(p.categoria)}">
+
+                <div class="card-image">
+                    <img th:if="${!#strings.isEmpty(p.imagen)}"
+                         th:src="${p.imagen}"
+                         th:alt="${p.nombre}">
+
+                    <div th:if="${#strings.isEmpty(p.imagen)}"
+                         class="image-placeholder">
+                        Imagen
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div class="card-info">
+                        <h3 th:text="${p.nombre}">Nombre</h3>
+                        <p th:text="${p.descripcion}">Descripción</p>
+                    </div>
+
+                    <div class="card-bottom">
+                        <span class="price"
+                              th:text="'$' + ${#numbers.formatDecimal(p.precio, 1, 2)}">
+                            $0.00
+                        </span>
+
+                        <button class="btn-add-circle"
+                                type="button"
+                                th:disabled="${p.disponibilidad != true or pedidosDesayunoHabilitados != true}"
+                                th:onclick="|addToCart(${p.id}, 'DESAYUNO', this)|"
+                                th:text="${pedidosDesayunoHabilitados != true} ? '✕' : (${p.disponibilidad == true} ? '+' : '✕')">
+                            +
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <div th:if="${platillosDesayuno == null or platillosDesayuno.isEmpty()}"
+                 style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
+                Aún no hay platillos de desayuno publicados.
+            </div>
+
+        </div>
+
+        <!-- Combos de desayuno -->
+        <div class="page-header" style="margin-top: 35px;">
+            <p class="eyebrow">Promociones</p>
+            <h2 class="page-title">Combos de desayuno</h2>
+            <p class="page-subtitle">
+                Disfruta nuestras combinaciones especiales.
+            </p>
+        </div>
+
+        <div class="grid-platillos">
+
+            <article class="card-platillo"
+                     th:each="c : ${combosDesayuno}">
+
+                <div class="card-image">
+                    <img th:if="${!#strings.isEmpty(c.imagen)}"
+                         th:src="${c.imagen}"
+                         th:alt="${c.nombre}">
+
+                    <div th:if="${#strings.isEmpty(c.imagen)}"
+                         class="image-placeholder">
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <h3 th:text="${c.nombre}">Nombre del combo</h3>
+                    <p th:text="${c.descripcion}">Descripción del combo</p>
+
+                    <div class="card-footer">
+                        <span class="price"
+                              th:text="'$' + ${#numbers.formatDecimal(c.precio, 1, 2)}">
+                            $0.00
+                        </span>
+
+                        <span class="badge"
+                              th:classappend="${c.disponibilidad == true} ? 'badge-success' : 'badge-danger'"
+                              th:text="${c.disponibilidad == true} ? 'Disponible' : 'Agotado'">
+                            Disponible
+                        </span>
+                    </div>
+
+                    <form th:action="@{/carrito/agregar-combo/{id}(id=${c.id})}"
+                          method="post"
+                          style="margin-top: 12px;">
+
+                        <input type="hidden" name="tipoServicio" value="DESAYUNO">
+
+                        <button class="btn-primary btn-full"
+                                type="submit"
+                                th:disabled="${c.disponibilidad != true or pedidosDesayunoHabilitados != true}"
+                                th:text="${pedidosDesayunoHabilitados != true} ? 'Pedidos cerrados' : (${c.disponibilidad == true} ? 'Agregar al pedido' : 'No disponible')">
+                            Agregar al pedido
+                        </button>
+                    </form>
+                </div>
+            </article>
+
+            <div th:if="${combosDesayuno == null or combosDesayuno.isEmpty()}"
+                 style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
+                Aún no hay combos de desayuno publicados.
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ==================== ALMUERZO ==================== -->
+    <section id="seccionAlmuerzo">
+
+        <div class="page-header" style="margin-top: 55px;">
+            <p class="eyebrow">Segundo servicio</p>
+            <h2 class="page-title">Almuerzo</h2>
+            <p class="page-subtitle">
+                Consulta las opciones disponibles para la hora de comida.
+            </p>
+        </div>
+
+        <!-- Aviso de pedidos cerrados -->
+        <div th:if="${pedidosAlmuerzoHabilitados != true}"
+             style="text-align: center; padding: 15px; margin-bottom: 20px;
+                    background: #fff3cd; color: #856404; border-radius: 10px;">
+            <strong>Los pedidos de almuerzo están cerrados por el momento.</strong>
+            <p style="margin: 5px 0 0;">
+                Puedes consultar el menú, pero no realizar pedidos.
+            </p>
+        </div>
+
+        <!-- Filtros de almuerzo -->
+        <div class="tabs-categoria" data-filtros="ALMUERZO">
+            <button type="button" class="tab active" data-categoria="todos">Todos</button>
+            <button type="button" class="tab" data-categoria="comida">Comidas</button>
+            <button type="button" class="tab" data-categoria="bebida">Bebidas</button>
+            <button type="button" class="tab" data-categoria="snack">Snacks</button>
+        </div>
+
+        <!-- Platillos de almuerzo -->
+        <div class="grid-platillos">
+
+            <article class="card-platillo"
+                     th:each="p : ${platillosAlmuerzo}"
+                     th:attr="data-categoria=${#strings.toLowerCase(p.categoria)}">
+
+                <div class="card-image">
+                    <img th:if="${!#strings.isEmpty(p.imagen)}"
+                         th:src="${p.imagen}"
+                         th:alt="${p.nombre}">
+
+                    <div th:if="${#strings.isEmpty(p.imagen)}"
+                         class="image-placeholder">
+                        Imagen
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div class="card-info">
+                        <h3 th:text="${p.nombre}">Nombre</h3>
+                        <p th:text="${p.descripcion}">Descripción</p>
+                    </div>
+
+                    <div class="card-bottom">
+                        <span class="price"
+                              th:text="'$' + ${#numbers.formatDecimal(p.precio, 1, 2)}">
+                            $0.00
+                        </span>
+
+                        <button class="btn-add-circle"
+                                type="button"
+                                th:disabled="${p.disponibilidad != true or pedidosAlmuerzoHabilitados != true}"
+                                th:onclick="|addToCart(${p.id}, 'ALMUERZO', this)|"
+                                th:text="${pedidosAlmuerzoHabilitados != true} ? '✕' : (${p.disponibilidad == true} ? '+' : '✕')">
+                            +
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <div th:if="${platillosAlmuerzo == null or platillosAlmuerzo.isEmpty()}"
+                 style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
+                Aún no hay platillos de almuerzo publicados.
+            </div>
+
+        </div>
+
+        <!-- Combos de almuerzo -->
+        <div class="page-header" style="margin-top: 35px;">
+            <p class="eyebrow">Promociones</p>
+            <h2 class="page-title">Combos de almuerzo</h2>
+            <p class="page-subtitle">
+                Disfruta nuestras combinaciones especiales.
+            </p>
+        </div>
+
+        <div class="grid-platillos">
+
+            <article class="card-platillo"
+                     th:each="c : ${combosAlmuerzo}">
+
+                <div class="card-image">
+                    <img th:if="${!#strings.isEmpty(c.imagen)}"
+                         th:src="${c.imagen}"
+                         th:alt="${c.nombre}">
+
+                    <div th:if="${#strings.isEmpty(c.imagen)}"
+                         class="image-placeholder">
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <h3 th:text="${c.nombre}">Nombre del combo</h3>
+                    <p th:text="${c.descripcion}">Descripción del combo</p>
+
+                    <div class="card-footer">
+                        <span class="price"
+                              th:text="'$' + ${#numbers.formatDecimal(c.precio, 1, 2)}">
+                            $0.00
+                        </span>
+
+                        <span class="badge"
+                              th:classappend="${c.disponibilidad == true} ? 'badge-success' : 'badge-danger'"
+                              th:text="${c.disponibilidad == true} ? 'Disponible' : 'Agotado'">
+                            Disponible
+                        </span>
+                    </div>
+
+                    <form th:action="@{/carrito/agregar-combo/{id}(id=${c.id})}"
+                          method="post"
+                          style="margin-top: 12px;">
+
+                        <input type="hidden" name="tipoServicio" value="ALMUERZO">
+
+                        <button class="btn-primary btn-full"
+                                type="submit"
+                                th:disabled="${c.disponibilidad != true or pedidosAlmuerzoHabilitados != true}"
+                                th:text="${pedidosAlmuerzoHabilitados != true} ? 'Pedidos cerrados' : (${c.disponibilidad == true} ? 'Agregar al pedido' : 'No disponible')">
+                            Agregar al pedido
+                        </button>
+                    </form>
+                </div>
+            </article>
+
+            <div th:if="${combosAlmuerzo == null or combosAlmuerzo.isEmpty()}"
+                 style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
+                Aún no hay combos de almuerzo publicados.
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ==================== CARRITO FLOTANTE ==================== -->
+    <div id="floatingCart"
+         class="carrito-flotante"
+         style="display: none; transform: translateY(100%);
+                transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
+
         <div class="carrito-info">
             <div class="carrito-label">Tu selección</div>
+
             <div class="carrito-resumen">
                 <strong id="cartCount">0 ítems</strong>
                 <span>·</span>
                 <strong id="cartTotal">$0.00</strong>
             </div>
         </div>
+
         <a th:href="@{/carrito}" class="btn-ambar">Ver pedido</a>
     </div>
 
-    <!-- Scripts -->
-    <!-- Sección de combos -->
-    <div class="page-header" style="margin-top: 35px;">
-        <p class="eyebrow">Promociones</p>
-        <h2 class="page-title">Combos disponibles</h2>
-        <p class="page-subtitle">
-            Disfruta nuestras combinaciones especiales.
-        </p>
-    </div>
-
-    <div class="grid-platillos">
-
-        <article class="card-platillo" th:each="c : ${combos}">
-
-            <div class="card-image">
-                <img th:if="${c.imagen != null and !c.imagen.isEmpty()}"
-                     th:src="${c.imagen}"
-                     th:alt="${c.nombre}">
-
-                <div th:unless="${c.imagen != null and !c.imagen.isEmpty()}"
-                     class="image-placeholder"></div>
-            </div>
-
-            <div class="card-body">
-                <h3 th:text="${c.nombre}">Nombre del combo</h3>
-
-                <p th:text="${c.descripcion}">Descripción del combo</p>
-
-                <div class="card-footer">
-                <span class="price"
-                      th:text="'$' + ${#numbers.formatDecimal(c.precio, 1, 2)}">
-                    $0.00
-                </span>
-
-                    <span class="badge"
-                          th:classappend="${c.disponibilidad} ? 'badge-success' : 'badge-danger'"
-                          th:text="${c.disponibilidad} ? 'Disponible' : 'Agotado'">
-                    Disponible
-                </span>
-                </div>
-
-                <form th:action="@{/carrito/agregar-combo/{id}(id=${c.id})}"
-                      method="post"
-                      style="margin-top: 12px;">
-
-                    <button class="btn-primary btn-full"
-                            type="submit"
-                            th:disabled="${!c.disponibilidad}"
-                            th:text="${c.disponibilidad} ? 'Agregar al pedido' : 'No disponible'">
-                        Agregar al pedido
-                    </button>
-                </form>
-            </div>
-
-        </article>
-
-        <div th:if="${combos == null or combos.isEmpty()}"
-             style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--texto-sec);">
-            Aún no hay combos publicados.
-        </div>
-
-    </div>
-
-    <!-- Script para los filtros (AHORA SÍ, DENTRO DEL FRAGMENTO) -->
+    <!-- ==================== SCRIPTS ==================== -->
     <script>
-        // --- Lógica de filtros ---
-        document.addEventListener("DOMContentLoaded", function() {
-            const botones = document.querySelectorAll('.tab');
-            const tarjetas = document.querySelectorAll('.card-platillo');
+        document.addEventListener("DOMContentLoaded", function () {
 
-            botones.forEach(boton => {
-                boton.addEventListener('click', function() {
-                    botones.forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
+            // Filtros independientes por servicio
+            const gruposFiltros = document.querySelectorAll('[data-filtros]');
 
-                    const categoriaSeleccionada = this.getAttribute('data-categoria');
+            gruposFiltros.forEach(grupo => {
 
-                    tarjetas.forEach(tarjeta => {
-                        const categoriaTarjeta = tarjeta.getAttribute('data-categoria');
-                        if (categoriaSeleccionada === 'todos' || categoriaSeleccionada === categoriaTarjeta) {
-                            tarjeta.style.display = 'flex';
-                        } else {
-                            tarjeta.style.display = 'none';
-                        }
+                const botones = grupo.querySelectorAll('.tab');
+                const seccion = grupo.closest('section');
+
+                botones.forEach(boton => {
+
+                    boton.addEventListener('click', function () {
+
+                        botones.forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+
+                        const categoriaSeleccionada =
+                            this.getAttribute('data-categoria');
+
+                        const tarjetas =
+                            seccion.querySelectorAll('.card-platillo[data-categoria]');
+
+                        tarjetas.forEach(tarjeta => {
+
+                            const categoriaTarjeta =
+                                tarjeta.getAttribute('data-categoria');
+
+                            tarjeta.style.display =
+                                categoriaSeleccionada === 'todos' ||
+                                categoriaSeleccionada === categoriaTarjeta
+                                    ? 'flex'
+                                    : 'none';
+                        });
                     });
                 });
             });
+
         });
 
-        // --- Lógica del carrito AJAX ---
-        const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
-        const csrfHeader = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+        // Protección para los metadatos CSRF
+        const csrfTokenElement =
+            document.querySelector('meta[name="_csrf"]');
 
-        function addToCart(id, btn) {
+        const csrfHeaderElement =
+            document.querySelector('meta[name="_csrf_header"]');
+
+        const csrfToken = csrfTokenElement
+            ? csrfTokenElement.getAttribute('content')
+            : null;
+
+        const csrfHeader = csrfHeaderElement
+            ? csrfHeaderElement.getAttribute('content')
+            : null;
+
+        // Agregar platillo mediante AJAX
+        function addToCart(id, tipoServicio, btn) {
+
             const originalText = btn.innerHTML;
+
             btn.innerHTML = '...';
             btn.disabled = true;
 
-            // Usamos comillas simples normales para evitar conflictos con Thymeleaf
-            fetch('/carrito/agregar-ajax/' + id, {
-                method: 'POST',
-                headers: { [csrfHeader]: csrfToken }
-            })
+            const headers = {};
+
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            fetch(
+                '/carrito/agregar-ajax/' + id +
+                '?tipoServicio=' + encodeURIComponent(tipoServicio),
+                {
+                    method: 'POST',
+                    headers: headers
+                }
+            )
                 .then(res => res.json())
                 .then(data => {
+
                     btn.innerHTML = originalText;
+
+                    if (!data.success) {
+                        btn.disabled = false;
+
+                        if (data.mensaje) {
+                            alert(data.mensaje);
+                        }
+
+                        return;
+                    }
+
                     btn.disabled = false;
 
                     btn.style.transform = 'scale(0.8)';
-                    setTimeout(() => { btn.style.transform = 'scale(1)'; }, 200);
+
+                    setTimeout(() => {
+                        btn.style.transform = 'scale(1)';
+                    }, 200);
 
                     updateCartUI(data.count, data.total);
+
                 })
                 .catch(err => {
+
                     console.error(err);
+
                     btn.innerHTML = originalText;
                     btn.disabled = false;
+
+                    alert('No fue posible agregar el producto al carrito.');
                 });
         }
 
+        // Actualizar carrito flotante
         function updateCartUI(count, total) {
-            const floatingCart = document.getElementById('floatingCart');
-            const cartCount = document.getElementById('cartCount');
-            const cartTotal = document.getElementById('cartTotal');
+
+            const floatingCart =
+                document.getElementById('floatingCart');
+
+            const cartCount =
+                document.getElementById('cartCount');
+
+            const cartTotal =
+                document.getElementById('cartTotal');
 
             if (count > 0) {
-                cartCount.textContent = count + (count === 1 ? ' ítem' : ' ítems');
-                cartTotal.textContent = '$' + total.toFixed(2);
+
+                cartCount.textContent =
+                    count + (count === 1 ? ' ítem' : ' ítems');
+
+                cartTotal.textContent =
+                    '$' + Number(total).toFixed(2);
 
                 floatingCart.style.display = 'flex';
-                setTimeout(() => { floatingCart.style.transform = 'translateY(0)'; }, 10);
+
+                setTimeout(() => {
+                    floatingCart.style.transform = 'translateY(0)';
+                }, 10);
+
+            } else {
+
+                floatingCart.style.transform = 'translateY(100%)';
+
+                setTimeout(() => {
+                    floatingCart.style.display = 'none';
+                }, 400);
             }
         }
     </script>

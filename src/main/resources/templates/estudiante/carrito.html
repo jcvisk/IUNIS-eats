@@ -22,6 +22,22 @@
 
         <div id="carrito-contenido"
              th:if="${carrito != null and !carrito.isEmpty()}">
+            <!-- Servicio seleccionado -->
+            <div class="notice"
+                 style="background: var(--ambar-claro); padding: 12px; border-radius: 4px; margin-bottom: 20px;">
+
+                <strong>Servicio:</strong>
+
+                <span th:text="${tipoServicioCarrito == 'DESAYUNO'
+                    ? 'Desayuno' : 'Almuerzo'}">
+                    Desayuno
+                </span>
+
+                <span th:if="${fechaServicioCarrito != null}"
+                      th:text="' — ' + ${#temporals.format(fechaServicioCarrito, 'dd/MM/yyyy')}">
+                </span>
+            </div>
+
             <!-- Lista de items -->
             <div th:each="item : ${carrito}"
                  th:attr="data-id=${item.idCombo != null ? item.idCombo : item.idPlatillo},

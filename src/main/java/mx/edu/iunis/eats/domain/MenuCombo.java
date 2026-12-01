@@ -1,17 +1,11 @@
-
 package mx.edu.iunis.eats.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.IdClass;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "menu_combo")
-@IdClass(MenuCombo.class)
+@IdClass(MenuComboId.class)
 public class MenuCombo {
 
     @Id
@@ -22,10 +16,44 @@ public class MenuCombo {
     @Column(name = "id_combo")
     private Long idCombo;
 
-    @Column(name = "precio_publicado")
+    @Column(name = "precio_publicado", nullable = false)
     private BigDecimal precioPublicado;
 
-    @Column(name = "disponibilidad")
+    @Column(name = "disponibilidad", nullable = false)
     private Boolean disponibilidad;
 
+    public MenuCombo() {
+    }
+
+    public Long getIdMenu() {
+        return idMenu;
+    }
+
+    public void setIdMenu(Long idMenu) {
+        this.idMenu = idMenu;
+    }
+
+    public Long getIdCombo() {
+        return idCombo;
+    }
+
+    public void setIdCombo(Long idCombo) {
+        this.idCombo = idCombo;
+    }
+
+    public BigDecimal getPrecioPublicado() {
+        return precioPublicado;
+    }
+
+    public void setPrecioPublicado(BigDecimal precioPublicado) {
+        this.precioPublicado = precioPublicado;
+    }
+
+    public Boolean getDisponibilidad() {
+        return disponibilidad;
+    }
+
+    public void setDisponibilidad(Boolean disponibilidad) {
+        this.disponibilidad = disponibilidad;
+    }
 }

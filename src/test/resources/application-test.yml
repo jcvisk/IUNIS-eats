@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:iuniseats_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+vapid:
+  public-key: test-public-key
+  private-key: test-private-key
+  subject: mailto:test@example.com

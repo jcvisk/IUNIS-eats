@@ -716,7 +716,8 @@ public class CarritoController {
         // Detectar cambios en los precios del catálogo.
         boolean preciosCambiados = false;
 
-        // NUEVO: almacenar temporalmente los precios actuales.
+        // Guardar temporalmente los precios actuales.
+        // No se modifica todavía el carrito.
         List<BigDecimal> preciosActuales = new ArrayList<>();
 
         // Validar los productos contra el menú publicado
@@ -782,7 +783,7 @@ public class CarritoController {
                     preciosCambiados = true;
                 }
 
-                // NUEVO: guardar el precio sin modificar todavía el carrito.
+                // Guardar el precio sin modificar todavía el carrito.
                 preciosActuales.add(precioActual);
 
             } else if (item.getIdPlatillo() != null) {
@@ -833,7 +834,7 @@ public class CarritoController {
                     preciosCambiados = true;
                 }
 
-                // NUEVO: guardar el precio sin modificar todavía el carrito.
+                // Guardar el precio sin modificar todavía el carrito.
                 preciosActuales.add(precioActual);
 
             } else {
@@ -846,8 +847,8 @@ public class CarritoController {
             }
         }
 
-        // NUEVO: todos los productos fueron validados.
-        // Ahora sí se actualizan los precios del carrito.
+        // Todos los productos fueron validados correctamente.
+        // Ahora se actualizan sus precios en el carrito.
         for (int i = 0; i < carrito.size(); i++) {
             carrito.get(i).setPrecio(preciosActuales.get(i));
         }

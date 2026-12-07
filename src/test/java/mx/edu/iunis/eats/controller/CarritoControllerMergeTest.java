@@ -1,21 +1,7 @@
 
 package mx.edu.iunis.eats.controller;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import mx.edu.iunis.eats.domain.Combo;
-import mx.edu.iunis.eats.domain.ComboPlatillo;
-import mx.edu.iunis.eats.domain.DetallePedido;
-import mx.edu.iunis.eats.domain.MenuCombo;
-import mx.edu.iunis.eats.domain.MenuPlatillo;
-import mx.edu.iunis.eats.domain.Pedido;
-import mx.edu.iunis.eats.domain.PeriodoServicio;
-import mx.edu.iunis.eats.domain.Platillo;
-import mx.edu.iunis.eats.domain.User;
+import mx.edu.iunis.eats.domain.*;
 import mx.edu.iunis.eats.repository.DetallePedidoRepository;
 import mx.edu.iunis.eats.repository.PedidoRepository;
 import mx.edu.iunis.eats.repository.PeriodoServicioRepository;
@@ -24,27 +10,37 @@ import mx.edu.iunis.eats.service.ComboService;
 import mx.edu.iunis.eats.service.MenuService;
 import mx.edu.iunis.eats.service.PlatilloService;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
 import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
-import org.mockito.Mockito;
 
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 class CarritoControllerMergeTest {
 
     private CarritoController controller;
     private MockHttpSession session;
+
     private MenuService menus;
     private PlatilloService platillos;
     private ComboService combos;
+
     private PeriodoServicioRepository periodos;
     private PedidoRepository pedidos;
     private DetallePedidoRepository detalles;
@@ -52,24 +48,24 @@ class CarritoControllerMergeTest {
 
     @BeforeEach
     void setUp() {
-        this.controller = new CarritoController();
-        this.session = new MockHttpSession();
+        controller = new CarritoController();
+        session = new MockHttpSession();
 
-        this.menus = Mockito.mock(MenuService.class);
-        this.platillos = Mockito.mock(PlatilloService.class);
-        this.combos = Mockito.mock(ComboService.class);
-        this.periodos = Mockito.mock(PeriodoServicioRepository.class);
-        this.pedidos = Mockito.mock(PedidoRepository.class);
-        this.detalles = Mockito.mock(DetallePedidoRepository.class);
-        this.usuarios = Mockito.mock(UserRepository.class);
+        menus = mock(MenuService.class);
+        platillos = mock(PlatilloService.class);
+        combos = mock(ComboService.class);
+        periodos = mock(PeriodoServicioRepository.class);
+        pedidos = mock(PedidoRepository.class);
+        detalles = mock(DetallePedidoRepository.class);
+        usuarios = mock(UserRepository.class);
 
-        ReflectionTestUtils.setField(this.controller, "menuService", this.menus);
-        ReflectionTestUtils.setField(this.controller, "platilloService", this.platillos);
-        ReflectionTestUtils.setField(this.controller, "comboService", this.combos);
-        ReflectionTestUtils.setField(this.controller, "periodoServicioRepository", this.periodos);
-        ReflectionTestUtils.setField(this.controller, "pedidoRepository", this.pedidos);
-        ReflectionTestUtils.setField(this.controller, "detallePedidoRepository", this.detalles);
-        ReflectionTestUtils.setField(this.controller, "userRepository", this.usuarios);
+        ReflectionTestUtils.setField(controller, "menuService", menus);
+        ReflectionTestUtils.setField(controller, "platilloService", platillos);
+        ReflectionTestUtils.setField(controller, "comboService", combos);
+        ReflectionTestUtils.setField(controller, "periodoServicioRepository", periodos);
+        ReflectionTestUtils.setField(controller, "pedidoRepository", pedidos);
+        ReflectionTestUtils.setField(controller, "detallePedidoRepository", detalles);
+        ReflectionTestUtils.setField(controller, "userRepository", usuarios);
     }
 
     private void publicar(String servicio, long idPeriodo) {
@@ -80,14 +76,12 @@ class CarritoControllerMergeTest {
         periodo.setFecha(hoy);
         periodo.setTipoServicio(servicio);
 
-        Mockito.when(this.menus.pedidosHabilitados(hoy, servicio))
-                .thenReturn(true);
+        when(menus.pedidosHabilitados(hoy, servicio)).thenReturn(true);
 
-        Mockito.when(this.periodos.findByFechaAndTipoServicio(hoy, servicio))
+        when(periodos.findByFechaAndTipoServicio(hoy, servicio))
                 .thenReturn(Optional.of(periodo));
 
-        Mockito.when(this.periodos.findById(idPeriodo))
-                .thenReturn(Optional.of(periodo));
+        when(periodos.findById(idPeriodo)).thenReturn(Optional.of(periodo));
 
         Platillo platillo = new Platillo();
         platillo.setId(1L);
@@ -95,14 +89,13 @@ class CarritoControllerMergeTest {
         platillo.setPrecio(new BigDecimal("99.00"));
         platillo.setDisponibilidad(true);
 
-        Mockito.when(this.platillos.obtenerPorId(1L))
-                .thenReturn(Optional.of(platillo));
+        when(platillos.obtenerPorId(1L)).thenReturn(Optional.of(platillo));
 
         MenuPlatillo publicado = new MenuPlatillo();
         publicado.setDisponibilidad(true);
         publicado.setPrecioPublicado(new BigDecimal("35.00"));
 
-        Mockito.when(this.menus.obtenerPlatilloDelMenu(hoy, servicio, 1L))
+        when(menus.obtenerPlatilloDelMenu(hoy, servicio, 1L))
                 .thenReturn(publicado);
 
         Combo combo = new Combo();
@@ -111,193 +104,478 @@ class CarritoControllerMergeTest {
         combo.setPrecio(new BigDecimal("199.00"));
         combo.setDisponibilidad(true);
 
-        Mockito.when(this.combos.obtenerPorId(2L))
-                .thenReturn(Optional.of(combo));
+        when(combos.obtenerPorId(2L)).thenReturn(Optional.of(combo));
 
-        Mockito.when(this.combos.obtenerComponentes(2L))
+        when(combos.obtenerComponentes(2L))
                 .thenReturn(List.of(new ComboPlatillo(2L, 1L, 1)));
 
         MenuCombo publicadoCombo = new MenuCombo();
         publicadoCombo.setDisponibilidad(true);
         publicadoCombo.setPrecioPublicado(new BigDecimal("50.00"));
 
-        Mockito.when(this.menus.obtenerComboDelMenu(hoy, servicio, 2L))
+        when(menus.obtenerComboDelMenu(hoy, servicio, 2L))
                 .thenReturn(publicadoCombo);
     }
 
     private Map<String, Object> agregar(boolean combo) {
         return combo
-                ? this.controller.agregarCombo(2L, "DESAYUNO", this.session)
-                : this.controller.agregarAjax(1L, "DESAYUNO", this.session);
+                ? controller.agregarCombo(2L, "DESAYUNO", session)
+                : controller.agregarAjax(1L, "DESAYUNO", session);
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void usaPrecioActualDelCatalogoYConservaRespuestaAjax(boolean combo) {
-        this.publicar("DESAYUNO", 10L);
+        publicar("DESAYUNO", 10L);
 
-        Map<String, Object> respuesta = this.agregar(combo);
+        Map<String, Object> respuesta = agregar(combo);
 
-        Assertions.assertEquals(true, respuesta.get("success"));
-        Assertions.assertEquals(1, respuesta.get("count"));
-        Assertions.assertEquals(1, respuesta.get("cantidad"));
+        assertEquals(true, respuesta.get("success"));
+        assertEquals(1, respuesta.get("count"));
+        assertEquals(1, respuesta.get("cantidad"));
+        assertEquals(combo ? 199.0 : 99.0, respuesta.get("total"));
+        assertEquals(respuesta.get("total"), respuesta.get("subtotal"));
+        assertEquals(false, respuesta.get("eliminado"));
 
-        // Se utiliza el precio actual del catálogo, no el precio publicado.
-        Assertions.assertEquals(
-                combo ? 199.0 : 99.0,
-                respuesta.get("total")
-        );
-
-        Assertions.assertEquals(respuesta.get("total"), respuesta.get("subtotal"));
-        Assertions.assertEquals(false, respuesta.get("eliminado"));
-        Assertions.assertEquals(10L, this.session.getAttribute("idPeriodoCarrito"));
-        Assertions.assertEquals("DESAYUNO", this.session.getAttribute("tipoServicioCarrito"));
+        assertEquals(10L, session.getAttribute("idPeriodoCarrito"));
+        assertEquals("DESAYUNO", session.getAttribute("tipoServicioCarrito"));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void limitaAgregarYAumentarAVeinteUnidades(boolean combo) {
-        this.publicar("DESAYUNO", 10L);
+        publicar("DESAYUNO", 10L);
 
-        for (int i = 0; i < 20; ++i) {
-            Assertions.assertEquals(true, this.agregar(combo).get("success"));
+        for (int i = 0; i < 20; i++) {
+            assertEquals(true, agregar(combo).get("success"));
         }
 
-        Assertions.assertEquals(false, this.agregar(combo).get("success"));
+        assertEquals(false, agregar(combo).get("success"));
 
         Map<String, Object> respuesta = combo
-                ? this.controller.aumentarCombo(2L, this.session)
-                : this.controller.aumentar(1L, this.session);
+                ? controller.aumentarCombo(2L, session)
+                : controller.aumentar(1L, session);
 
-        Assertions.assertEquals(false, respuesta.get("success"));
-        Assertions.assertEquals(20, respuesta.get("cantidad"));
-        Assertions.assertEquals(20, respuesta.get("count"));
+        assertEquals(false, respuesta.get("success"));
+        assertEquals(20, respuesta.get("cantidad"));
+        assertEquals(20, respuesta.get("count"));
     }
 
     @Test
     void rechazaMezclarServicios() {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(false);
+        publicar("DESAYUNO", 10L);
+        agregar(false);
 
-        this.publicar("ALMUERZO", 11L);
+        publicar("ALMUERZO", 11L);
 
         Map<String, Object> respuesta =
-                this.controller.agregarCombo(2L, "ALMUERZO", this.session);
+                controller.agregarCombo(2L, "ALMUERZO", session);
 
-        Assertions.assertEquals(false, respuesta.get("success"));
-        Assertions.assertEquals(1, respuesta.get("count"));
-        Assertions.assertEquals(10L, this.session.getAttribute("idPeriodoCarrito"));
+        assertEquals(false, respuesta.get("success"));
+        assertEquals(1, respuesta.get("count"));
+        assertEquals(10L, session.getAttribute("idPeriodoCarrito"));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void restarUltimoProductoLiberaPeriodoYPermiteCambiarServicio(boolean combo) {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(combo);
+        publicar("DESAYUNO", 10L);
+        agregar(combo);
 
         Map<String, Object> respuesta = combo
-                ? this.controller.restarCombo(2L, this.session)
-                : this.controller.restar(1L, this.session);
+                ? controller.restarCombo(2L, session)
+                : controller.restar(1L, session);
 
-        Assertions.assertEquals(true, respuesta.get("success"));
-        Assertions.assertEquals(true, respuesta.get("eliminado"));
-        Assertions.assertEquals(0, respuesta.get("count"));
+        assertEquals(true, respuesta.get("success"));
+        assertEquals(true, respuesta.get("eliminado"));
+        assertEquals(0, respuesta.get("count"));
 
-        Assertions.assertNull(this.session.getAttribute("idPeriodoCarrito"));
-        Assertions.assertNull(this.session.getAttribute("tipoServicioCarrito"));
-        Assertions.assertNull(this.session.getAttribute("fechaServicioCarrito"));
+        assertNull(session.getAttribute("idPeriodoCarrito"));
+        assertNull(session.getAttribute("tipoServicioCarrito"));
+        assertNull(session.getAttribute("fechaServicioCarrito"));
 
-        this.publicar("ALMUERZO", 11L);
+        publicar("ALMUERZO", 11L);
 
-        Assertions.assertEquals(
+        assertEquals(
                 true,
-                this.controller.agregarAjax(1L, "ALMUERZO", this.session).get("success")
+                controller.agregarAjax(1L, "ALMUERZO", session).get("success")
         );
     }
 
     @Test
     void vaciarConservaMensajeYLiberaPeriodo() {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(false);
+        publicar("DESAYUNO", 10L);
+        agregar(false);
 
         RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
 
-        Assertions.assertEquals(
-                "redirect:/carrito",
-                this.controller.vaciar(this.session, flash)
-        );
+        assertEquals("redirect:/carrito", controller.vaciar(session, flash));
+        assertTrue(flash.getFlashAttributes().containsKey("mensaje"));
 
-        Assertions.assertTrue(flash.getFlashAttributes().containsKey("mensaje"));
-
-        Assertions.assertNull(this.session.getAttribute("idPeriodoCarrito"));
-        Assertions.assertNull(this.session.getAttribute("tipoServicioCarrito"));
-        Assertions.assertNull(this.session.getAttribute("fechaServicioCarrito"));
+        assertNull(session.getAttribute("idPeriodoCarrito"));
+        assertNull(session.getAttribute("tipoServicioCarrito"));
+        assertNull(session.getAttribute("fechaServicioCarrito"));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void aumentarRespetaCierreDelServicio(boolean combo) {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(combo);
+        publicar("DESAYUNO", 10L);
+        agregar(combo);
 
-        Mockito.when(this.menus.pedidosHabilitados(LocalDate.now(), "DESAYUNO"))
+        when(menus.pedidosHabilitados(LocalDate.now(), "DESAYUNO"))
                 .thenReturn(false);
 
         Map<String, Object> respuesta = combo
-                ? this.controller.aumentarCombo(2L, this.session)
-                : this.controller.aumentar(1L, this.session);
+                ? controller.aumentarCombo(2L, session)
+                : controller.aumentar(1L, session);
 
-        Assertions.assertEquals(false, respuesta.get("success"));
-        Assertions.assertEquals(1, respuesta.get("cantidad"));
+        assertEquals(false, respuesta.get("success"));
+        assertEquals(1, respuesta.get("cantidad"));
 
-        Mockito.verifyNoInteractions(this.pedidos, this.detalles);
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void aumentoPrecioPlatilloActualizaCarritoYSolicitaConfirmacion() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        Platillo platilloActualizado = new Platillo();
+        platilloActualizado.setId(1L);
+        platilloActualizado.setNombre("Platillo");
+        platilloActualizado.setPrecio(new BigDecimal("120.00"));
+        platilloActualizado.setDisponibilidad(true);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(platilloActualizado));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoActualizado =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(
+                new BigDecimal("120.00"),
+                carritoActualizado.get(0).getPrecio()
+        );
+
+        assertEquals(1, carritoActualizado.get(0).getCantidad());
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void disminucionPrecioPlatilloActualizaCarritoYSolicitaConfirmacion() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        Platillo platilloActualizado = new Platillo();
+        platilloActualizado.setId(1L);
+        platilloActualizado.setNombre("Platillo");
+        platilloActualizado.setPrecio(new BigDecimal("80.00"));
+        platilloActualizado.setDisponibilidad(true);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(platilloActualizado));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoActualizado =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(
+                new BigDecimal("80.00"),
+                carritoActualizado.get(0).getPrecio()
+        );
+
+        assertEquals(1, carritoActualizado.get(0).getCantidad());
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void aumentoPrecioComboActualizaCarritoYSolicitaConfirmacion() {
+        publicar("DESAYUNO", 10L);
+        agregar(true);
+
+        Combo comboActualizado = new Combo();
+        comboActualizado.setId(2L);
+        comboActualizado.setNombre("Combo");
+        comboActualizado.setPrecio(new BigDecimal("220.00"));
+        comboActualizado.setDisponibilidad(true);
+
+        when(combos.obtenerPorId(2L))
+                .thenReturn(Optional.of(comboActualizado));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoActualizado =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(
+                new BigDecimal("220.00"),
+                carritoActualizado.get(0).getPrecio()
+        );
+
+        assertEquals(1, carritoActualizado.get(0).getCantidad());
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void cambiosMixtosActualizanTodosLosPreciosEnUnSoloIntento() {
+        publicar("DESAYUNO", 10L);
+
+        agregar(false);
+        agregar(true);
+
+        Platillo platilloActualizado = new Platillo();
+        platilloActualizado.setId(1L);
+        platilloActualizado.setNombre("Platillo");
+        platilloActualizado.setPrecio(new BigDecimal("120.00"));
+        platilloActualizado.setDisponibilidad(true);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(platilloActualizado));
+
+        Combo comboActualizado = new Combo();
+        comboActualizado.setId(2L);
+        comboActualizado.setNombre("Combo");
+        comboActualizado.setPrecio(new BigDecimal("180.00"));
+        comboActualizado.setDisponibilidad(true);
+
+        when(combos.obtenerPorId(2L))
+                .thenReturn(Optional.of(comboActualizado));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoActualizado =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(2, carritoActualizado.size());
+
+        assertEquals(
+                new BigDecimal("120.00"),
+                carritoActualizado.stream()
+                        .filter(item -> item.getIdPlatillo() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .getPrecio()
+        );
+
+        assertEquals(
+                new BigDecimal("180.00"),
+                carritoActualizado.stream()
+                        .filter(item -> item.getIdCombo() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .getPrecio()
+        );
+
+        assertEquals(
+                List.of(1, 1),
+                carritoActualizado.stream()
+                        .map(CarritoItem::getCantidad)
+                        .toList()
+        );
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void aumentoYDisminucionConMismoTotalSolicitanNuevaConfirmacion() {
+        publicar("DESAYUNO", 10L);
+
+        agregar(false);
+        agregar(true);
+
+        Platillo platilloActualizado = new Platillo();
+        platilloActualizado.setId(1L);
+        platilloActualizado.setNombre("Platillo");
+        platilloActualizado.setPrecio(new BigDecimal("120.00"));
+        platilloActualizado.setDisponibilidad(true);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(platilloActualizado));
+
+        Combo comboActualizado = new Combo();
+        comboActualizado.setId(2L);
+        comboActualizado.setNombre("Combo");
+        comboActualizado.setPrecio(new BigDecimal("178.00"));
+        comboActualizado.setDisponibilidad(true);
+
+        when(combos.obtenerPorId(2L))
+                .thenReturn(Optional.of(comboActualizado));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoActualizado =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        BigDecimal totalAnterior = new BigDecimal("298.00");
+
+        BigDecimal totalNuevo = carritoActualizado.stream()
+                .map(CarritoItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        assertEquals(0, totalAnterior.compareTo(totalNuevo));
+
+        assertEquals(
+                new BigDecimal("120.00"),
+                carritoActualizado.stream()
+                        .filter(item -> item.getIdPlatillo() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .getPrecio()
+        );
+
+        assertEquals(
+                new BigDecimal("178.00"),
+                carritoActualizado.stream()
+                        .filter(item -> item.getIdCombo() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .getPrecio()
+        );
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
     }
 
     @Test
     void confirmarGuardaPeriodoYPrecioActualDelCatalogoYLiberaCarrito() {
-        this.publicar("DESAYUNO", 10L);
+        publicar("DESAYUNO", 10L);
 
-        this.agregar(false);
-        this.agregar(true);
+        agregar(false);
+        agregar(true);
 
-        Mockito.when(this.usuarios.findByUserName("alumno"))
+        when(usuarios.findByUserName("alumno"))
                 .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
 
-        Mockito.when(this.pedidos.save(ArgumentMatchers.any(Pedido.class)))
-                .thenAnswer(invocation -> {
-                    Pedido pedido = invocation.getArgument(0);
-                    pedido.setId(100L);
-                    return pedido;
-                });
+        when(pedidos.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido pedido = invocation.getArgument(0);
+            pedido.setId(100L);
+            return pedido;
+        });
 
-        Assertions.assertEquals(
+        assertEquals(
                 "redirect:/mis-pedidos",
-                this.controller.confirmar(
-                        this.session,
+                controller.confirmar(
+                        session,
                         new UsernamePasswordAuthenticationToken("alumno", ""),
                         new RedirectAttributesModelMap()
                 )
         );
 
-        ArgumentCaptor<Pedido> pedido = ArgumentCaptor.forClass(Pedido.class);
+        ArgumentCaptor<Pedido> pedido =
+                ArgumentCaptor.forClass(Pedido.class);
 
-        Mockito.verify(this.pedidos).save(pedido.capture());
+        verify(pedidos).save(pedido.capture());
 
-        Assertions.assertEquals(10L, pedido.getValue().getIdPeriodo());
-
-        // 99.00 del platillo + 199.00 del combo.
-        Assertions.assertEquals(
-                new BigDecimal("298.00"),
-                pedido.getValue().getTotal()
-        );
+        assertEquals(10L, pedido.getValue().getIdPeriodo());
+        assertEquals(new BigDecimal("298.00"), pedido.getValue().getTotal());
 
         ArgumentCaptor<DetallePedido> detalle =
                 ArgumentCaptor.forClass(DetallePedido.class);
 
-        Mockito.verify(this.detalles, Mockito.times(2))
-                .save(detalle.capture());
+        verify(detalles, times(2)).save(detalle.capture());
 
-        Assertions.assertEquals(
+        assertEquals(
                 List.of(
                         new BigDecimal("99.00"),
                         new BigDecimal("199.00")
@@ -307,169 +585,511 @@ class CarritoControllerMergeTest {
                         .toList()
         );
 
-        Assertions.assertNull(this.session.getAttribute("idPeriodoCarrito"));
+        assertNull(session.getAttribute("idPeriodoCarrito"));
 
-        Assertions.assertEquals(
-                true,
-                this.controller.restar(1L, this.session).get("eliminado")
-        );
+        assertEquals(true, controller.restar(1L, session).get("eliminado"));
     }
 
     @Test
-    void confirmarDetectaCambioDePrecioYSolicitaReconfirmacion() {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(false);
+    void diferenciaDeEscalaDecimalNoSolicitaNuevaConfirmacion() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
 
-        // Cambiar el precio del catálogo de 99.00 a 120.00.
         Platillo platillo = new Platillo();
         platillo.setId(1L);
         platillo.setNombre("Platillo");
-        platillo.setPrecio(new BigDecimal("120.00"));
+        platillo.setPrecio(new BigDecimal("99.0"));
         platillo.setDisponibilidad(true);
 
-        Mockito.when(this.platillos.obtenerPorId(1L))
+        when(platillos.obtenerPorId(1L))
                 .thenReturn(Optional.of(platillo));
 
-        RedirectAttributesModelMap flash =
-                new RedirectAttributesModelMap();
+        when(usuarios.findByUserName("alumno"))
+                .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
 
-        String resultado = this.controller.confirmar(
-                this.session,
+        when(pedidos.save(any(Pedido.class)))
+                .thenAnswer(invocation -> {
+                    Pedido pedido = invocation.getArgument(0);
+                    pedido.setId(100L);
+                    return pedido;
+                });
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
                 new UsernamePasswordAuthenticationToken("alumno", ""),
                 flash
         );
 
-        // Debe regresar al carrito para solicitar reconfirmación.
-        Assertions.assertEquals("redirect:/carrito", resultado);
+        assertEquals("redirect:/mis-pedidos", resultado);
 
-        // El precio del carrito debe actualizarse.
-        @SuppressWarnings("unchecked")
-        List<mx.edu.iunis.eats.domain.CarritoItem> carrito =
-                (List<mx.edu.iunis.eats.domain.CarritoItem>)
-                        this.session.getAttribute("carrito");
+        verify(pedidos).save(any(Pedido.class));
+        verify(detalles).save(any(DetallePedido.class));
 
-        Assertions.assertEquals(
-                new BigDecimal("120.00"),
-                carrito.get(0).getPrecio()
-        );
-
-        // Todavía no debe guardar el pedido ni sus detalles.
-        Mockito.verify(this.pedidos, Mockito.never())
-                .save(ArgumentMatchers.any(Pedido.class));
-
-        Mockito.verify(this.detalles, Mockito.never())
-                .save(ArgumentMatchers.any(DetallePedido.class));
-
-        // La sesión debe indicar que falta confirmar los nuevos precios.
-        Assertions.assertEquals(
-                true,
-                this.session.getAttribute("confirmacionPreciosPendiente")
-        );
-
-        Assertions.assertTrue(
+        assertFalse(
                 flash.getFlashAttributes().containsKey("preciosCambiados")
         );
+
+        assertNull(session.getAttribute("confirmacionPreciosPendiente"));
     }
 
     @Test
-    void segundaConfirmacionGuardaPedidoConPrecioActualizado() {
-        this.publicar("DESAYUNO", 10L);
-        this.agregar(false);
+    void segundaConfirmacionConPreciosEstablesGuardaPedidoConImportesActualizados() {
+        publicar("DESAYUNO", 10L);
 
-        // El precio cambia de 99.00 a 120.00.
-        Platillo platillo = new Platillo();
-        platillo.setId(1L);
-        platillo.setNombre("Platillo");
-        platillo.setPrecio(new BigDecimal("120.00"));
-        platillo.setDisponibilidad(true);
+        agregar(false);
+        agregar(true);
 
-        Mockito.when(this.platillos.obtenerPorId(1L))
-                .thenReturn(Optional.of(platillo));
+        Platillo platilloActualizado = new Platillo();
+        platilloActualizado.setId(1L);
+        platilloActualizado.setNombre("Platillo");
+        platilloActualizado.setPrecio(new BigDecimal("120.00"));
+        platilloActualizado.setDisponibilidad(true);
 
-        UsernamePasswordAuthenticationToken autenticacion =
-                new UsernamePasswordAuthenticationToken("alumno", "");
+        Combo comboActualizado = new Combo();
+        comboActualizado.setId(2L);
+        comboActualizado.setNombre("Combo");
+        comboActualizado.setPrecio(new BigDecimal("220.00"));
+        comboActualizado.setDisponibilidad(true);
 
-        // PRIMER INTENTO: detecta el cambio de precio.
-        RedirectAttributesModelMap primerFlash =
-                new RedirectAttributesModelMap();
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(platilloActualizado));
 
-        String primerResultado = this.controller.confirmar(
-                this.session,
-                autenticacion,
+        when(combos.obtenerPorId(2L))
+                .thenReturn(Optional.of(comboActualizado));
+
+        when(usuarios.findByUserName("alumno"))
+                .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
+
+        when(pedidos.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido pedido = invocation.getArgument(0);
+            pedido.setId(100L);
+            return pedido;
+        });
+
+        var auth = new UsernamePasswordAuthenticationToken("alumno", "");
+
+        RedirectAttributesModelMap primerFlash = new RedirectAttributesModelMap();
+
+        String primeraRespuesta = controller.confirmar(
+                session,
+                auth,
                 primerFlash
         );
 
-        Assertions.assertEquals("redirect:/carrito", primerResultado);
+        assertEquals("redirect:/carrito", primeraRespuesta);
 
-        @SuppressWarnings("unchecked")
-        List<mx.edu.iunis.eats.domain.CarritoItem> carrito =
-                (List<mx.edu.iunis.eats.domain.CarritoItem>)
-                        this.session.getAttribute("carrito");
-
-        Assertions.assertEquals(
-                new BigDecimal("120.00"),
-                carrito.get(0).getPrecio()
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
         );
 
-        // El primer intento no debe guardar el pedido.
-        Mockito.verify(this.pedidos, Mockito.never())
-                .save(ArgumentMatchers.any(Pedido.class));
+        verifyNoInteractions(pedidos, detalles);
 
-        Mockito.verify(this.detalles, Mockito.never())
-                .save(ArgumentMatchers.any(DetallePedido.class));
+        RedirectAttributesModelMap segundoFlash = new RedirectAttributesModelMap();
 
-        // Preparar el usuario y el guardado del pedido.
-        Mockito.when(this.usuarios.findByUserName("alumno"))
-                .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
-
-        Mockito.when(this.pedidos.save(ArgumentMatchers.any(Pedido.class)))
-                .thenAnswer(invocation -> {
-                    Pedido pedido = invocation.getArgument(0);
-                    pedido.setId(101L);
-                    return pedido;
-                });
-
-        // SEGUNDO INTENTO: el precio ya coincide con el catálogo.
-        RedirectAttributesModelMap segundoFlash =
-                new RedirectAttributesModelMap();
-
-        String segundoResultado = this.controller.confirmar(
-                this.session,
-                autenticacion,
+        String segundaRespuesta = controller.confirmar(
+                session,
+                auth,
                 segundoFlash
         );
 
-        Assertions.assertEquals("redirect:/mis-pedidos", segundoResultado);
+        assertEquals("redirect:/mis-pedidos", segundaRespuesta);
 
-        // Comprobar que el pedido se guardó con el precio actualizado.
         ArgumentCaptor<Pedido> pedidoCaptor =
                 ArgumentCaptor.forClass(Pedido.class);
 
-        Mockito.verify(this.pedidos).save(pedidoCaptor.capture());
+        verify(pedidos).save(pedidoCaptor.capture());
 
-        Assertions.assertEquals(
-                new BigDecimal("120.00"),
+        assertEquals(
+                new BigDecimal("340.00"),
                 pedidoCaptor.getValue().getTotal()
         );
 
-        // Comprobar el precio aplicado al detalle.
         ArgumentCaptor<DetallePedido> detalleCaptor =
                 ArgumentCaptor.forClass(DetallePedido.class);
 
-        Mockito.verify(this.detalles)
-                .save(detalleCaptor.capture());
+        verify(detalles, times(2)).save(detalleCaptor.capture());
 
-        Assertions.assertEquals(
-                new BigDecimal("120.00"),
-                detalleCaptor.getValue().getPrecioAplicado()
+        List<BigDecimal> preciosGuardados = detalleCaptor.getAllValues()
+                .stream()
+                .map(DetallePedido::getPrecioAplicado)
+                .toList();
+
+        assertEquals(
+                List.of(
+                        new BigDecimal("120.00"),
+                        new BigDecimal("220.00")
+                ),
+                preciosGuardados
         );
 
-        // Comprobar que el carrito y los datos de sesión se limpiaron.
-        Assertions.assertTrue(carrito.isEmpty());
+        assertNull(session.getAttribute("idPeriodoCarrito"));
+        assertNull(session.getAttribute("confirmacionPreciosPendiente"));
+    }
 
-        Assertions.assertNull(this.session.getAttribute("idPeriodoCarrito"));
-        Assertions.assertNull(this.session.getAttribute("tipoServicioCarrito"));
-        Assertions.assertNull(this.session.getAttribute("fechaServicioCarrito"));
-        Assertions.assertNull(this.session.getAttribute("confirmacionPreciosPendiente"));
+    @Test
+    void siElPrecioCambiaNuevamenteSolicitaOtraConfirmacion() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        Platillo primerCambio = new Platillo();
+        primerCambio.setId(1L);
+        primerCambio.setNombre("Platillo");
+        primerCambio.setPrecio(new BigDecimal("120.00"));
+        primerCambio.setDisponibilidad(true);
+
+        Platillo segundoCambio = new Platillo();
+        segundoCambio.setId(1L);
+        segundoCambio.setNombre("Platillo");
+        segundoCambio.setPrecio(new BigDecimal("130.00"));
+        segundoCambio.setDisponibilidad(true);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(
+                        Optional.of(primerCambio),
+                        Optional.of(segundoCambio)
+                );
+
+        var auth = new UsernamePasswordAuthenticationToken("alumno", "");
+
+        RedirectAttributesModelMap primerFlash = new RedirectAttributesModelMap();
+
+        String primeraRespuesta = controller.confirmar(
+                session,
+                auth,
+                primerFlash
+        );
+
+        assertEquals("redirect:/carrito", primeraRespuesta);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoPrimerCambio =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(
+                new BigDecimal("120.00"),
+                carritoPrimerCambio.get(0).getPrecio()
+        );
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        RedirectAttributesModelMap segundoFlash = new RedirectAttributesModelMap();
+
+        String segundaRespuesta = controller.confirmar(
+                session,
+                auth,
+                segundoFlash
+        );
+
+        assertEquals("redirect:/carrito", segundaRespuesta);
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carritoSegundoCambio =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(
+                new BigDecimal("130.00"),
+                carritoSegundoCambio.get(0).getPrecio()
+        );
+
+        assertEquals(
+                true,
+                session.getAttribute("confirmacionPreciosPendiente")
+        );
+
+        assertEquals(
+                true,
+                segundoFlash.getFlashAttributes().get("preciosCambiados")
+        );
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void confirmarRechazaPlatilloQueDejoDeEstarDisponible() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        Platillo noDisponible = new Platillo();
+        noDisponible.setId(1L);
+        noDisponible.setNombre("Platillo");
+        noDisponible.setPrecio(new BigDecimal("99.00"));
+        noDisponible.setDisponibilidad(false);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(noDisponible));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("productoNoDisponible")
+        );
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(1, carrito.size());
+        assertEquals(1, carrito.get(0).getCantidad());
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void confirmarRechazaComboConPlatilloNoDisponible() {
+        publicar("DESAYUNO", 10L);
+        agregar(true);
+
+        Platillo noDisponible = new Platillo();
+        noDisponible.setId(1L);
+        noDisponible.setNombre("Platillo");
+        noDisponible.setPrecio(new BigDecimal("99.00"));
+        noDisponible.setDisponibilidad(false);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.of(noDisponible));
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("productoNoDisponible")
+        );
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(1, carrito.size());
+        assertEquals(1, carrito.get(0).getCantidad());
+        assertEquals(2L, carrito.get(0).getIdCombo());
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void confirmarRechazaPlatilloEliminadoDelCatalogo() {
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        when(platillos.obtenerPorId(1L))
+                .thenReturn(Optional.empty());
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("productoNoDisponible")
+        );
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(1, carrito.size());
+        assertEquals(1, carrito.get(0).getCantidad());
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void confirmarRechazaComboEliminadoDelCatalogo() {
+        publicar("DESAYUNO", 10L);
+        agregar(true);
+
+        when(combos.obtenerPorId(2L))
+                .thenReturn(Optional.empty());
+
+        RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
+
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        assertEquals("redirect:/carrito", resultado);
+
+        assertEquals(
+                true,
+                flash.getFlashAttributes().get("productoNoDisponible")
+        );
+
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertEquals(1, carrito.size());
+        assertEquals(1, carrito.get(0).getCantidad());
+        assertEquals(2L, carrito.get(0).getIdCombo());
+
+        verifyNoInteractions(pedidos, detalles);
+    }
+
+    @Test
+    void confirmarGuardaTotalIgualALaSumaDeLosDetalles() {
+        // 1. Preparamos el menú y agregamos un platillo.
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        // 2. Cambiamos la cantidad del platillo a 2.
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        carrito.get(0).setCantidad(2);
+
+        // 3. Configuramos el usuario autenticado.
+        when(usuarios.findByUserName("alumno"))
+                .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
+
+        // 4. Simulamos el guardado del pedido.
+        when(pedidos.save(any(Pedido.class)))
+                .thenAnswer(invocation -> {
+                    Pedido pedido = invocation.getArgument(0);
+                    pedido.setId(100L);
+                    return pedido;
+                });
+
+        // 5. Preparamos los capturadores.
+        ArgumentCaptor<Pedido> pedidoCaptor =
+                ArgumentCaptor.forClass(Pedido.class);
+
+        ArgumentCaptor<DetallePedido> detalleCaptor =
+                ArgumentCaptor.forClass(DetallePedido.class);
+
+        RedirectAttributesModelMap flash =
+                new RedirectAttributesModelMap();
+
+        // 6. Confirmamos el pedido.
+        String resultado = controller.confirmar(
+                session,
+                new UsernamePasswordAuthenticationToken("alumno", ""),
+                flash
+        );
+
+        // 7. Comprobamos que se haya guardado correctamente.
+        assertEquals("redirect:/mis-pedidos", resultado);
+
+        verify(pedidos).save(pedidoCaptor.capture());
+        verify(detalles).save(detalleCaptor.capture());
+
+        Pedido pedidoGuardado = pedidoCaptor.getValue();
+        DetallePedido detalleGuardado = detalleCaptor.getValue();
+
+        // 8. Comprobamos el total del pedido.
+        BigDecimal totalEsperado = new BigDecimal("198.00");
+
+        assertEquals(
+                0,
+                pedidoGuardado.getTotal().compareTo(totalEsperado)
+        );
+
+        // 9. Comprobamos el precio y la cantidad del detalle.
+        assertEquals(
+                0,
+                detalleGuardado.getPrecioAplicado()
+                        .compareTo(new BigDecimal("99.00"))
+        );
+
+        assertEquals(2, detalleGuardado.getCantidad());
+
+        // 10. Calculamos el importe del detalle.
+        BigDecimal sumaDetalles = detalleGuardado
+                .getPrecioAplicado()
+                .multiply(BigDecimal.valueOf(detalleGuardado.getCantidad()));
+
+        // 11. Comprobamos que el total coincida con la suma de los detalles.
+        assertEquals(
+                0,
+                pedidoGuardado.getTotal().compareTo(sumaDetalles)
+        );
+    }
+    @Test
+    void siFallaGuardarDetalleSeConservaElCarrito() {
+        // 1. Preparamos el menú y agregamos un platillo.
+        publicar("DESAYUNO", 10L);
+        agregar(false);
+
+        // 2. Configuramos el usuario autenticado.
+        when(usuarios.findByUserName("alumno"))
+                .thenReturn(Optional.of(new User(3L, "alumno", "", 1)));
+
+        // 3. Simulamos que el pedido se guarda correctamente.
+        when(pedidos.save(any(Pedido.class)))
+                .thenAnswer(invocation -> {
+                    Pedido pedido = invocation.getArgument(0);
+                    pedido.setId(100L);
+                    return pedido;
+                });
+
+        // 4. Simulamos un error al guardar el detalle.
+        doThrow(new RuntimeException("Error al guardar el detalle"))
+                .when(detalles)
+                .save(any(DetallePedido.class));
+
+        // 5. Intentamos confirmar y comprobamos que se produce el error.
+        assertThrows(
+                RuntimeException.class,
+                () -> controller.confirmar(
+                        session,
+                        new UsernamePasswordAuthenticationToken("alumno", ""),
+                        new RedirectAttributesModelMap()
+                )
+        );
+
+        // 6. Comprobamos que se intentó guardar el pedido y el detalle.
+        verify(pedidos).save(any(Pedido.class));
+        verify(detalles).save(any(DetallePedido.class));
+
+        // 7. Comprobamos que el carrito continúa en la sesión.
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        assertNotNull(carrito);
+        assertEquals(1, carrito.size());
+
+        // 8. Comprobamos que se conservan los datos del producto.
+        assertEquals(1, carrito.get(0).getCantidad());
+
+        assertEquals(
+                0,
+                carrito.get(0).getPrecio().compareTo(new BigDecimal("99.00"))
+        );
+
+        // 9. Comprobamos que no se liberó el periodo del carrito.
+        assertEquals(10L, session.getAttribute("idPeriodoCarrito"));
+        assertEquals("DESAYUNO", session.getAttribute("tipoServicioCarrito"));
     }
 }

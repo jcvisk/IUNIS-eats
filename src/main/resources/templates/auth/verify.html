@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Verificar correo - IUNIS Eats</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+<div class="auth-card">
+    <h2>Verifica tu correo institucional</h2>
+    <p th:if="${notice}" th:text="${notice}"></p>
+    <p th:if="${formError}" th:text="${formError}" style="color: red;"></p>
+
+    <form th:action="@{/verify}" method="post">
+        <input type="hidden" name="email" th:value="${email}" />
+        <label for="codigo">Código de 6 dígitos</label>
+        <input type="text" id="codigo" name="codigo" maxlength="6" pattern="\d{6}" required />
+        <button type="submit">Verificar y crear cuenta</button>
+    </form>
+</div>
+</body>
+</html>

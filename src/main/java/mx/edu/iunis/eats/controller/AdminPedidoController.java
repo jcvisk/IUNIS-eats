@@ -16,6 +16,7 @@ import org.springframework.context.ApplicationEventPublisher; // <-- NUEVO IMPOR
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -95,20 +96,54 @@ public class AdminPedidoController {
     }
 
     @PostMapping("/cambiar-estado/{id}")
-    public String cambiarEstado(@PathVariable Long id, @RequestParam String nuevoEstado) {
-        pedidoRepository.findById(id).ifPresent(pedido -> {
+    public String cambiarEstado(
+            @PathVariable Long id,
+            @RequestParam String nuevoEstado,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            Pedido pedido = pedidoRepository.findById(id).orElse(null);
+
+            if (pedido == null) {
+                redirectAttributes.addFlashAttribute(
+                        "errorMessage",
+                        "No se encontró el pedido."
+                );
+
+                return "redirect:/admin/pedidos";
+            }
+
+            // Actualizar estado del pedido
             pedido.setEstado(nuevoEstado);
             pedidoRepository.save(pedido);
 
+            // Crear notificación para el estudiante
             // 1. Guardamos la notificación in-app (la que ya tenías)
             Notificacion noti = new Notificacion();
             noti.setIdUsuario(pedido.getIdUsuario());
             noti.setIdPedido(pedido.getId());
             noti.setTipo("ESTADO");
-            noti.setMensaje("Tu pedido #" + pedido.getId() + " ha cambiado al estado: " + nuevoEstado);
+            noti.setMensaje(
+                    "Tu pedido #" + pedido.getId()
+                            + " ha cambiado al estado: " + nuevoEstado
+            );
             noti.setFechaHora(LocalDateTime.now());
             noti.setLeida(false);
             notificacionRepository.save(noti);
+
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "El estado del pedido se actualizó correctamente."
+            );
+
+        } catch (Exception e) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "No fue posible actualizar el estado del pedido."
+            );
+        }
+
 
             // 2. PUBLICAMOS EL EVENTO PARA ENVIAR EL PUSH
             // Se ejecutará justo después de que todo se guarde exitosamente en la BD

@@ -1,3 +1,4 @@
+
 package mx.edu.iunis.eats.security;
 
 import mx.edu.iunis.eats.domain.User;
@@ -24,12 +25,12 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .orElseThrow(() ->
                         new UsernameNotFoundException("Usuario no encontrado"));
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(user.getUserName())
-                .password(user.getPassword())
-                // CAMBIO IMPORTANTE: Usamos .authorities() y agregamos "ROLE_" manualmente
-                .authorities("ROLE_" + getRoleName(user.getRole()))
-                .build();
+        return new CustomUserDetails(
+                user.getId(),
+                user.getUserName(),
+                user.getPassword(),
+                "ROLE_" + getRoleName(user.getRole())
+        );
     }
 
     private String getRoleName(Integer role) {

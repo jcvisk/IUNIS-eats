@@ -9,6 +9,7 @@ import mx.edu.iunis.eats.repository.PeriodoServicioRepository;
 import mx.edu.iunis.eats.service.PlatilloService;
 import mx.edu.iunis.eats.service.ComboService;
 import mx.edu.iunis.eats.service.MenuService;
+import mx.edu.iunis.eats.service.HistorialPedidoService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -40,6 +41,10 @@ public class CarritoController {
     private static final String ATRIBUTO_CONFIRMACION_PRECIOS =
             "confirmacionPreciosPendiente";
 
+    // ==========================================
+    // SERVICIOS Y REPOSITORIOS
+    // ==========================================
+
     @Autowired
     private PlatilloService platilloService;
 
@@ -61,6 +66,13 @@ public class CarritoController {
     @Autowired
     private PeriodoServicioRepository periodoServicioRepository;
 
+    @Autowired
+    private HistorialPedidoService historialPedidoService;
+
+    // ==========================================
+    // OBTENER CARRITO
+    // ==========================================
+
     @SuppressWarnings("unchecked")
     private List<CarritoItem> getCarrito(HttpSession session) {
 
@@ -74,6 +86,10 @@ public class CarritoController {
 
         return carrito;
     }
+
+    // ==========================================
+    // VALIDACIONES DEL SERVICIO
+    // ==========================================
 
     private boolean validarTipoServicio(String tipoServicio) {
         return "DESAYUNO".equals(tipoServicio)
@@ -121,6 +137,10 @@ public class CarritoController {
         return null;
     }
 
+    // ==========================================
+    // VALIDAR COMPONENTES DE UN COMBO
+    // ==========================================
+
     private boolean componentesDisponibles(Long idCombo) {
 
         List<ComboPlatillo> componentes =
@@ -144,6 +164,10 @@ public class CarritoController {
 
         return true;
     }
+
+    // ==========================================
+    // AGREGAR PLATILLO AL CARRITO
+    // ==========================================
 
     private String agregarPlatilloAlCarrito(
             Long id,
@@ -234,6 +258,10 @@ public class CarritoController {
         return null;
     }
 
+    // ==========================================
+    // AGREGAR COMBO AL CARRITO
+    // ==========================================
+
     private String agregarComboAlCarrito(
             Long id,
             String tipoServicio,
@@ -323,6 +351,10 @@ public class CarritoController {
         return null;
     }
 
+    // ==========================================
+    // RESPUESTA DEL CARRITO
+    // ==========================================
+
     private Map<String, Object> crearRespuestaCarrito(
             List<CarritoItem> carrito,
             String tipo,
@@ -376,6 +408,10 @@ public class CarritoController {
         return response;
     }
 
+    // ==========================================
+    // VER CARRITO
+    // ==========================================
+
     @GetMapping
     public String verCarrito(HttpSession session, Model model) {
 
@@ -403,6 +439,10 @@ public class CarritoController {
         return "estudiante/carrito";
     }
 
+    // ==========================================
+    // AGREGAR PLATILLO
+    // ==========================================
+
     @PostMapping("/agregar/{id}")
     public String agregar(
             @PathVariable Long id,
@@ -419,6 +459,10 @@ public class CarritoController {
 
         return "redirect:/menu";
     }
+
+    // ==========================================
+    // AGREGAR COMBO
+    // ==========================================
 
     @PostMapping("/agregar-combo/{id}")
     @ResponseBody
@@ -437,6 +481,10 @@ public class CarritoController {
                 error == null ? "Producto agregado." : error
         );
     }
+
+    // ==========================================
+    // AGREGAR PLATILLO POR AJAX
+    // ==========================================
 
     @PostMapping("/agregar-ajax/{id}")
     @ResponseBody
@@ -458,6 +506,10 @@ public class CarritoController {
                 error == null ? "Producto agregado." : error
         );
     }
+
+    // ==========================================
+    // RESTAR PLATILLO
+    // ==========================================
 
     @PostMapping("/restar/{id}")
     @ResponseBody
@@ -502,6 +554,10 @@ public class CarritoController {
                 carrito, "platillo", id, success, "");
     }
 
+    // ==========================================
+    // RESTAR COMBO
+    // ==========================================
+
     @PostMapping("/restar-combo/{id}")
     @ResponseBody
     public Map<String, Object> restarCombo(
@@ -545,6 +601,10 @@ public class CarritoController {
                 carrito, "combo", id, success, "");
     }
 
+    // ==========================================
+    // AUMENTAR PLATILLO
+    // ==========================================
+
     @PostMapping("/aumentar/{id}")
     @ResponseBody
     public Map<String, Object> aumentar(
@@ -581,6 +641,10 @@ public class CarritoController {
         return crearRespuestaCarrito(carrito, "platillo", id, false,
                 "No se encontró el platillo en tu carrito.");
     }
+
+    // ==========================================
+    // AUMENTAR COMBO
+    // ==========================================
 
     @PostMapping("/aumentar-combo/{id}")
     @ResponseBody
@@ -619,6 +683,10 @@ public class CarritoController {
                 "No se encontró el combo en tu carrito.");
     }
 
+    // ==========================================
+    // VACIAR CARRITO
+    // ==========================================
+
     @PostMapping("/vaciar")
     public String vaciar(
             HttpSession session,
@@ -648,6 +716,10 @@ public class CarritoController {
 
         return "redirect:/carrito";
     }
+
+    // ==========================================
+    // CONFIRMAR PEDIDO Y REGISTRAR AUDITORÍA
+    // ==========================================
 
     @PostMapping("/confirmar")
     @Transactional
@@ -880,14 +952,17 @@ public class CarritoController {
         // Se elimina la confirmación pendiente antes de continuar.
         session.removeAttribute(ATRIBUTO_CONFIRMACION_PRECIOS);
 
+        // Validar autenticación.
         if (authentication == null) {
             return "redirect:/login";
         }
 
+        // Buscar al usuario.
         String username = authentication.getName();
 
-        User usuario =
-                userRepository.findByUserName(username).orElse(null);
+        User usuario = userRepository
+                .findByUserName(username)
+                .orElse(null);
 
         if (usuario == null) {
             redirectAttributes.addFlashAttribute(
@@ -897,10 +972,12 @@ public class CarritoController {
         }
 
         // Calcular el total con los precios actuales del catálogo.
+        // Calcular total.
         BigDecimal total = carrito.stream()
                 .map(CarritoItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Crear pedido.
         Pedido pedido = new Pedido();
 
         pedido.setIdUsuario(usuario.getId());
@@ -909,8 +986,10 @@ public class CarritoController {
         pedido.setTotal(total);
         pedido.setEstado("PENDIENTE");
 
+        // Guardar pedido.
         pedido = pedidoRepository.save(pedido);
 
+        // Guardar detalles del pedido.
         // Guardar los detalles con el precio aplicado al momento
         // de confirmar el pedido.
         for (CarritoItem item : carrito) {
@@ -933,7 +1012,10 @@ public class CarritoController {
             detallePedidoRepository.save(detalle);
         }
 
-        // Vaciar el carrito y liberar el periodo asociado.
+        // Registrar creación en el historial de auditoría.
+        historialPedidoService.registrarCreacion(pedido);
+
+        // Vaciar carrito y liberar periodo.
         carrito.clear();
         limpiarPeriodoSiCarritoVacio(carrito, session);
 

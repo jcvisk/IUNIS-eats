@@ -37,6 +37,8 @@ public class CarritoController {
     private static final String ATRIBUTO_PERIODO = "idPeriodoCarrito";
     private static final String ATRIBUTO_TIPO = "tipoServicioCarrito";
     private static final String ATRIBUTO_FECHA = "fechaServicioCarrito";
+    private static final String ATRIBUTO_CONFIRMACION_PRECIOS =
+            "confirmacionPreciosPendiente";
 
     @Autowired
     private PlatilloService platilloService;
@@ -61,6 +63,7 @@ public class CarritoController {
 
     @SuppressWarnings("unchecked")
     private List<CarritoItem> getCarrito(HttpSession session) {
+
         List<CarritoItem> carrito =
                 (List<CarritoItem>) session.getAttribute(ATRIBUTO_CARRITO);
 
@@ -77,6 +80,10 @@ public class CarritoController {
                 || "ALMUERZO".equals(tipoServicio);
     }
 
+    private void invalidarConfirmacionPrecios(HttpSession session) {
+        session.removeAttribute(ATRIBUTO_CONFIRMACION_PRECIOS);
+    }
+
     private void limpiarPeriodoSiCarritoVacio(
             List<CarritoItem> carrito,
             HttpSession session) {
@@ -85,6 +92,7 @@ public class CarritoController {
             session.removeAttribute(ATRIBUTO_PERIODO);
             session.removeAttribute(ATRIBUTO_TIPO);
             session.removeAttribute(ATRIBUTO_FECHA);
+            invalidarConfirmacionPrecios(session);
         }
     }
 
@@ -142,6 +150,10 @@ public class CarritoController {
             String tipoServicio,
             HttpSession session) {
 
+        if (id == null || id <= 0) {
+            return "El identificador del platillo no es válido.";
+        }
+
         LocalDate fecha = LocalDate.now();
 
         if (!validarTipoServicio(tipoServicio)) {
@@ -185,13 +197,24 @@ public class CarritoController {
             return error;
         }
 
+        if (platillo.getPrecio() == null
+                || platillo.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
+            return "El precio del platillo no es válido.";
+        }
+
         boolean existe = false;
 
         for (CarritoItem item : carrito) {
 
             if (id.equals(item.getIdPlatillo())) {
-                item.setPrecio(menuPlatillo.getPrecioPublicado());
+
+                if (item.getCantidad() >= 20) {
+                    return "No puedes agregar más de 20 unidades.";
+                }
+
+                item.setPrecio(platillo.getPrecio());
                 item.setCantidad(item.getCantidad() + 1);
+
                 existe = true;
                 break;
             }
@@ -201,10 +224,12 @@ public class CarritoController {
             carrito.add(new CarritoItem(
                     platillo.getId(),
                     platillo.getNombre(),
-                    menuPlatillo.getPrecioPublicado(),
+                    platillo.getPrecio(),
                     1
             ));
         }
+
+        invalidarConfirmacionPrecios(session);
 
         return null;
     }
@@ -213,6 +238,10 @@ public class CarritoController {
             Long id,
             String tipoServicio,
             HttpSession session) {
+
+        if (id == null || id <= 0) {
+            return "El identificador del combo no es válido.";
+        }
 
         LocalDate fecha = LocalDate.now();
 
@@ -257,13 +286,24 @@ public class CarritoController {
             return error;
         }
 
+        if (combo.getPrecio() == null
+                || combo.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
+            return "El precio del combo no es válido.";
+        }
+
         boolean existe = false;
 
         for (CarritoItem item : carrito) {
 
             if (id.equals(item.getIdCombo())) {
-                item.setPrecio(menuCombo.getPrecioPublicado());
+
+                if (item.getCantidad() >= 20) {
+                    return "No puedes agregar más de 20 unidades.";
+                }
+
+                item.setPrecio(combo.getPrecio());
                 item.setCantidad(item.getCantidad() + 1);
+
                 existe = true;
                 break;
             }
@@ -272,19 +312,42 @@ public class CarritoController {
         if (!existe) {
             carrito.add(new CarritoItem(
                     combo.getNombre(),
-                    menuCombo.getPrecioPublicado(),
+                    combo.getPrecio(),
                     1,
                     combo.getId()
             ));
         }
+
+        invalidarConfirmacionPrecios(session);
 
         return null;
     }
 
     private Map<String, Object> crearRespuestaCarrito(
             List<CarritoItem> carrito,
-            boolean exito,
+            String tipo,
+            Long id,
+            boolean success,
             String mensaje) {
+
+        CarritoItem actualizado = null;
+
+        for (CarritoItem item : carrito) {
+
+            if ("combo".equals(tipo)
+                    && item.getIdCombo() != null
+                    && item.getIdCombo().equals(id)) {
+                actualizado = item;
+                break;
+            }
+
+            if ("platillo".equals(tipo)
+                    && item.getIdPlatillo() != null
+                    && item.getIdPlatillo().equals(id)) {
+                actualizado = item;
+                break;
+            }
+        }
 
         BigDecimal total = carrito.stream()
                 .map(CarritoItem::getSubtotal)
@@ -294,13 +357,23 @@ public class CarritoController {
                 .mapToInt(CarritoItem::getCantidad)
                 .sum();
 
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("success", exito);
-        respuesta.put("count", count);
-        respuesta.put("total", total.doubleValue());
-        respuesta.put("mensaje", mensaje);
+        boolean noDisponible = mensaje != null
+                && mensaje.contains("no está disponible");
 
-        return respuesta;
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", success);
+        response.put("count", count);
+        response.put("total", total.doubleValue());
+        response.put("cantidad",
+                actualizado != null ? actualizado.getCantidad() : 0);
+        response.put("subtotal",
+                actualizado != null
+                        ? actualizado.getSubtotal().doubleValue() : 0);
+        response.put("eliminado", actualizado == null);
+        response.put("mensaje", mensaje);
+        response.put("noDisponible", noDisponible);
+
+        return response;
     }
 
     @GetMapping
@@ -319,6 +392,13 @@ public class CarritoController {
                 session.getAttribute(ATRIBUTO_TIPO));
         model.addAttribute("fechaServicioCarrito",
                 session.getAttribute(ATRIBUTO_FECHA));
+
+        model.addAttribute(
+                "confirmacionPreciosPendiente",
+                Boolean.TRUE.equals(
+                        session.getAttribute(ATRIBUTO_CONFIRMACION_PRECIOS)
+                )
+        );
 
         return "estudiante/carrito";
     }
@@ -341,20 +421,21 @@ public class CarritoController {
     }
 
     @PostMapping("/agregar-combo/{id}")
-    public String agregarCombo(
+    @ResponseBody
+    public Map<String, Object> agregarCombo(
             @PathVariable Long id,
             @RequestParam(defaultValue = "ALMUERZO") String tipoServicio,
-            HttpSession session,
-            RedirectAttributes redirectAttributes) {
+            HttpSession session) {
 
-        String error =
-                agregarComboAlCarrito(id, tipoServicio, session);
+        String error = agregarComboAlCarrito(id, tipoServicio, session);
 
-        if (error != null) {
-            redirectAttributes.addFlashAttribute("error", error);
-        }
-
-        return "redirect:/menu";
+        return crearRespuestaCarrito(
+                getCarrito(session),
+                "combo",
+                id,
+                error == null,
+                error == null ? "Producto agregado." : error
+        );
     }
 
     @PostMapping("/agregar-ajax/{id}")
@@ -371,17 +452,28 @@ public class CarritoController {
 
         return crearRespuestaCarrito(
                 carrito,
+                "platillo",
+                id,
                 error == null,
                 error == null ? "Producto agregado." : error
         );
     }
 
     @PostMapping("/restar/{id}")
-    public String restar(
+    @ResponseBody
+    public Map<String, Object> restar(
             @PathVariable Long id,
             HttpSession session) {
 
         List<CarritoItem> carrito = getCarrito(session);
+
+        if (id == null || id <= 0) {
+            return crearRespuestaCarrito(
+                    carrito, "platillo", id, false,
+                    "El identificador del platillo no es válido.");
+        }
+
+        boolean success = false;
 
         Iterator<CarritoItem> iterator = carrito.iterator();
 
@@ -389,7 +481,8 @@ public class CarritoController {
 
             CarritoItem item = iterator.next();
 
-            if (id.equals(item.getIdPlatillo())) {
+            if (item.getIdPlatillo() != null
+                    && item.getIdPlatillo().equals(id)) {
 
                 item.setCantidad(item.getCantidad() - 1);
 
@@ -397,21 +490,33 @@ public class CarritoController {
                     iterator.remove();
                 }
 
+                success = true;
+                invalidarConfirmacionPrecios(session);
                 break;
             }
         }
 
         limpiarPeriodoSiCarritoVacio(carrito, session);
 
-        return "redirect:/carrito";
+        return crearRespuestaCarrito(
+                carrito, "platillo", id, success, "");
     }
 
     @PostMapping("/restar-combo/{id}")
-    public String restarCombo(
+    @ResponseBody
+    public Map<String, Object> restarCombo(
             @PathVariable Long id,
             HttpSession session) {
 
         List<CarritoItem> carrito = getCarrito(session);
+
+        if (id == null || id <= 0) {
+            return crearRespuestaCarrito(
+                    carrito, "combo", id, false,
+                    "El identificador del combo no es válido.");
+        }
+
+        boolean success = false;
 
         Iterator<CarritoItem> iterator = carrito.iterator();
 
@@ -419,7 +524,8 @@ public class CarritoController {
 
             CarritoItem item = iterator.next();
 
-            if (id.equals(item.getIdCombo())) {
+            if (item.getIdCombo() != null
+                    && item.getIdCombo().equals(id)) {
 
                 item.setCantidad(item.getCantidad() - 1);
 
@@ -427,56 +533,116 @@ public class CarritoController {
                     iterator.remove();
                 }
 
+                success = true;
+                invalidarConfirmacionPrecios(session);
                 break;
             }
         }
 
         limpiarPeriodoSiCarritoVacio(carrito, session);
 
-        return "redirect:/carrito";
+        return crearRespuestaCarrito(
+                carrito, "combo", id, success, "");
     }
 
     @PostMapping("/aumentar/{id}")
-    public String aumentar(
+    @ResponseBody
+    public Map<String, Object> aumentar(
             @PathVariable Long id,
             HttpSession session) {
 
         List<CarritoItem> carrito = getCarrito(session);
+
+        if (id == null || id <= 0) {
+            return crearRespuestaCarrito(carrito, "platillo", id, false,
+                    "El identificador del platillo no es válido.");
+        }
 
         for (CarritoItem item : carrito) {
 
             if (id.equals(item.getIdPlatillo())) {
-                item.setCantidad(item.getCantidad() + 1);
-                break;
+
+                String tipoServicio =
+                        (String) session.getAttribute(ATRIBUTO_TIPO);
+
+                String error =
+                        agregarPlatilloAlCarrito(id, tipoServicio, session);
+
+                return crearRespuestaCarrito(
+                        carrito,
+                        "platillo",
+                        id,
+                        error == null,
+                        error == null ? "" : error
+                );
             }
         }
 
-        return "redirect:/carrito";
+        return crearRespuestaCarrito(carrito, "platillo", id, false,
+                "No se encontró el platillo en tu carrito.");
     }
 
     @PostMapping("/aumentar-combo/{id}")
-    public String aumentarCombo(
+    @ResponseBody
+    public Map<String, Object> aumentarCombo(
             @PathVariable Long id,
             HttpSession session) {
 
         List<CarritoItem> carrito = getCarrito(session);
 
+        if (id == null || id <= 0) {
+            return crearRespuestaCarrito(carrito, "combo", id, false,
+                    "El identificador del combo no es válido.");
+        }
+
         for (CarritoItem item : carrito) {
 
             if (id.equals(item.getIdCombo())) {
-                item.setCantidad(item.getCantidad() + 1);
-                break;
+
+                String tipoServicio =
+                        (String) session.getAttribute(ATRIBUTO_TIPO);
+
+                String error =
+                        agregarComboAlCarrito(id, tipoServicio, session);
+
+                return crearRespuestaCarrito(
+                        carrito,
+                        "combo",
+                        id,
+                        error == null,
+                        error == null ? "" : error
+                );
             }
         }
 
-        return "redirect:/carrito";
+        return crearRespuestaCarrito(carrito, "combo", id, false,
+                "No se encontró el combo en tu carrito.");
     }
 
     @PostMapping("/vaciar")
-    public String vaciar(HttpSession session) {
+    public String vaciar(
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         List<CarritoItem> carrito = getCarrito(session);
-        carrito.clear();
+
+        if (carrito.isEmpty()) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error",
+                    "Tu carrito ya está vacío."
+            );
+
+        } else {
+
+            carrito.clear();
+            invalidarConfirmacionPrecios(session);
+
+            redirectAttributes.addFlashAttribute(
+                    "mensaje",
+                    "Se vació el carrito correctamente."
+            );
+        }
 
         limpiarPeriodoSiCarritoVacio(carrito, session);
 
@@ -513,6 +679,7 @@ public class CarritoController {
             redirectAttributes.addFlashAttribute(
                     "error",
                     "No se pudo identificar el periodo de tu carrito.");
+
             return "redirect:/carrito";
         }
 
@@ -527,6 +694,7 @@ public class CarritoController {
             redirectAttributes.addFlashAttribute(
                     "error",
                     "El periodo asociado a tu carrito ya no es válido.");
+
             return "redirect:/carrito";
         }
 
@@ -541,15 +709,28 @@ public class CarritoController {
             redirectAttributes.addFlashAttribute(
                     "error",
                     "Los pedidos de este servicio están cerrados.");
+
             return "redirect:/carrito";
         }
 
-        // Validar los productos contra el menú publicado.
+        // Detectar cambios en los precios del catálogo.
+        boolean preciosCambiados = false;
+
+        // NUEVO: almacenar temporalmente los precios actuales.
+        List<BigDecimal> preciosActuales = new ArrayList<>();
+
+        // Validar los productos contra el menú publicado
+        // y consultar sus precios actuales en el catálogo.
         for (CarritoItem item : carrito) {
 
-            if (item.getCantidad() == null || item.getCantidad() <= 0) {
+            if (item.getCantidad() == null
+                    || item.getCantidad() <= 0
+                    || item.getCantidad() > 20) {
+
                 redirectAttributes.addFlashAttribute(
-                        "error", "Hay una cantidad de producto no válida.");
+                        "error",
+                        "Hay una cantidad de producto no válida.");
+
                 return "redirect:/carrito";
             }
 
@@ -569,13 +750,40 @@ public class CarritoController {
                         || !componentesDisponibles(item.getIdCombo())) {
 
                     redirectAttributes.addFlashAttribute(
+                            "productoNoDisponible",
+                            true
+                    );
+
+                    redirectAttributes.addFlashAttribute(
                             "error",
                             "El combo " + item.getNombre()
                                     + " o alguno de sus platillos ya no está disponible.");
+
                     return "redirect:/carrito";
                 }
 
-                item.setPrecio(menuCombo.getPrecioPublicado());
+                BigDecimal precioActual = combo.getPrecio();
+
+                if (precioActual == null
+                        || precioActual.compareTo(BigDecimal.ZERO) <= 0) {
+
+                    redirectAttributes.addFlashAttribute(
+                            "error",
+                            "El precio del combo " + item.getNombre()
+                                    + " no es válido.");
+
+                    return "redirect:/carrito";
+                }
+
+                // Comparar el precio anterior con el precio actual del catálogo.
+                if (item.getPrecio() == null
+                        || item.getPrecio().compareTo(precioActual) != 0) {
+
+                    preciosCambiados = true;
+                }
+
+                // NUEVO: guardar el precio sin modificar todavía el carrito.
+                preciosActuales.add(precioActual);
 
             } else if (item.getIdPlatillo() != null) {
 
@@ -593,21 +801,83 @@ public class CarritoController {
                         || !Boolean.TRUE.equals(platillo.getDisponibilidad())) {
 
                     redirectAttributes.addFlashAttribute(
+                            "productoNoDisponible",
+                            true
+                    );
+
+                    redirectAttributes.addFlashAttribute(
                             "error",
                             "El platillo " + item.getNombre()
                                     + " ya no está disponible.");
+
                     return "redirect:/carrito";
                 }
 
-                item.setPrecio(menuPlatillo.getPrecioPublicado());
+                BigDecimal precioActual = platillo.getPrecio();
+
+                if (precioActual == null
+                        || precioActual.compareTo(BigDecimal.ZERO) <= 0) {
+
+                    redirectAttributes.addFlashAttribute(
+                            "error",
+                            "El precio del platillo " + item.getNombre()
+                                    + " no es válido.");
+
+                    return "redirect:/carrito";
+                }
+
+                // Comparar el precio anterior con el precio actual del catálogo.
+                if (item.getPrecio() == null
+                        || item.getPrecio().compareTo(precioActual) != 0) {
+
+                    preciosCambiados = true;
+                }
+
+                // NUEVO: guardar el precio sin modificar todavía el carrito.
+                preciosActuales.add(precioActual);
 
             } else {
 
                 redirectAttributes.addFlashAttribute(
-                        "error", "Hay un producto no válido en tu carrito.");
+                        "error",
+                        "Hay un producto no válido en tu carrito.");
+
                 return "redirect:/carrito";
             }
         }
+
+        // NUEVO: todos los productos fueron validados.
+        // Ahora sí se actualizan los precios del carrito.
+        for (int i = 0; i < carrito.size(); i++) {
+            carrito.get(i).setPrecio(preciosActuales.get(i));
+        }
+
+        // Si cambió algún precio, detener el proceso y solicitar
+        // que el estudiante revise los nuevos importes.
+        if (preciosCambiados) {
+
+            session.setAttribute(
+                    ATRIBUTO_CONFIRMACION_PRECIOS,
+                    true
+            );
+
+            redirectAttributes.addFlashAttribute(
+                    "preciosCambiados",
+                    true
+            );
+
+            redirectAttributes.addFlashAttribute(
+                    "mensajePrecio",
+                    "El precio de uno o más productos ha cambiado. "
+                            + "Revisa los nuevos precios y confirma nuevamente tu pedido."
+            );
+
+            return "redirect:/carrito";
+        }
+
+        // Los precios ya fueron revisados y no cambiaron.
+        // Se elimina la confirmación pendiente antes de continuar.
+        session.removeAttribute(ATRIBUTO_CONFIRMACION_PRECIOS);
 
         if (authentication == null) {
             return "redirect:/login";
@@ -621,9 +891,11 @@ public class CarritoController {
         if (usuario == null) {
             redirectAttributes.addFlashAttribute(
                     "error", "No se encontró el usuario.");
+
             return "redirect:/carrito";
         }
 
+        // Calcular el total con los precios actuales del catálogo.
         BigDecimal total = carrito.stream()
                 .map(CarritoItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -638,7 +910,8 @@ public class CarritoController {
 
         pedido = pedidoRepository.save(pedido);
 
-        // Guardar los detalles del pedido.
+        // Guardar los detalles con el precio aplicado al momento
+        // de confirmar el pedido.
         for (CarritoItem item : carrito) {
 
             DetallePedido detalle = new DetallePedido();

@@ -1,3 +1,4 @@
+
 package mx.edu.iunis.eats.controller;
 
 import mx.edu.iunis.eats.domain.*;
@@ -356,7 +357,6 @@ public class CarritoController {
                 .mapToInt(CarritoItem::getCantidad)
                 .sum();
 
-        // Identificar errores relacionados con la disponibilidad.
         boolean noDisponible = mensaje != null
                 && mensaje.contains("no está disponible");
 
@@ -716,6 +716,10 @@ public class CarritoController {
         // Detectar cambios en los precios del catálogo.
         boolean preciosCambiados = false;
 
+        // Guardar temporalmente los precios actuales.
+        // No se modifica todavía el carrito.
+        List<BigDecimal> preciosActuales = new ArrayList<>();
+
         // Validar los productos contra el menú publicado
         // y consultar sus precios actuales en el catálogo.
         for (CarritoItem item : carrito) {
@@ -746,7 +750,6 @@ public class CarritoController {
                         || !Boolean.TRUE.equals(combo.getDisponibilidad())
                         || !componentesDisponibles(item.getIdCombo())) {
 
-                    // NUEVO: indicar que debe mostrarse el modal.
                     redirectAttributes.addFlashAttribute(
                             "productoNoDisponible",
                             true
@@ -780,8 +783,8 @@ public class CarritoController {
                     preciosCambiados = true;
                 }
 
-                // Actualizar el precio del combo en el carrito.
-                item.setPrecio(precioActual);
+                // Guardar el precio sin modificar todavía el carrito.
+                preciosActuales.add(precioActual);
 
             } else if (item.getIdPlatillo() != null) {
 
@@ -798,7 +801,6 @@ public class CarritoController {
                         || platillo == null
                         || !Boolean.TRUE.equals(platillo.getDisponibilidad())) {
 
-                    // NUEVO: indicar que debe mostrarse el modal.
                     redirectAttributes.addFlashAttribute(
                             "productoNoDisponible",
                             true
@@ -832,8 +834,8 @@ public class CarritoController {
                     preciosCambiados = true;
                 }
 
-                // Actualizar el precio del platillo en el carrito.
-                item.setPrecio(precioActual);
+                // Guardar el precio sin modificar todavía el carrito.
+                preciosActuales.add(precioActual);
 
             } else {
 
@@ -843,6 +845,12 @@ public class CarritoController {
 
                 return "redirect:/carrito";
             }
+        }
+
+        // Todos los productos fueron validados correctamente.
+        // Ahora se actualizan sus precios en el carrito.
+        for (int i = 0; i < carrito.size(); i++) {
+            carrito.get(i).setPrecio(preciosActuales.get(i));
         }
 
         // Si cambió algún precio, detener el proceso y solicitar

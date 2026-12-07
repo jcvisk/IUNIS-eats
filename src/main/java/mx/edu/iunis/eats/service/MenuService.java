@@ -17,7 +17,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class MenuService {
@@ -174,9 +173,7 @@ public class MenuService {
     public void actualizarContenidoMenu(
             Menu menu,
             List<Long> idsPlatillos,
-            Map<Long, BigDecimal> preciosPlatillos,
-            List<Long> idsCombos,
-            Map<Long, BigDecimal> preciosCombos) {
+            List<Long> idsCombos) {
 
         if (menu == null || menu.getId() == null) {
             throw new IllegalArgumentException("El menú no es válido.");
@@ -198,12 +195,6 @@ public class MenuService {
 
         List<Long> combos = idsCombos == null
                 ? List.of() : idsCombos;
-
-        Map<Long, BigDecimal> preciosPorPlatillo =
-                preciosPlatillos == null ? Map.of() : preciosPlatillos;
-
-        Map<Long, BigDecimal> preciosPorCombo =
-                preciosCombos == null ? Map.of() : preciosCombos;
 
         if (platillos.isEmpty() && combos.isEmpty()) {
             throw new IllegalArgumentException(
@@ -244,9 +235,8 @@ public class MenuService {
                 );
             }
 
-            BigDecimal precio = preciosPorPlatillo.get(idPlatillo);
-
-            if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
+            if (platillo.getPrecio() == null
+                    || platillo.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new IllegalArgumentException(
                         "El precio del platillo debe ser mayor que cero."
                 );
@@ -262,14 +252,6 @@ public class MenuService {
                 );
             }
 
-            BigDecimal precio = preciosPorCombo.get(idCombo);
-
-            if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new IllegalArgumentException(
-                        "El precio del combo debe ser mayor que cero."
-                );
-            }
-
             Combo combo = comboService.obtenerPorId(idCombo)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "No existe el combo con ID: " + idCombo
@@ -278,6 +260,13 @@ public class MenuService {
             if (!Boolean.TRUE.equals(combo.getDisponibilidad())) {
                 throw new IllegalArgumentException(
                         "El combo con ID " + idCombo + " no está disponible."
+                );
+            }
+
+            if (combo.getPrecio() == null
+                    || combo.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException(
+                        "El precio del combo debe ser mayor que cero."
                 );
             }
 
@@ -312,7 +301,7 @@ public class MenuService {
         menuPlatilloRepository.deleteByIdMenu(menuActual.getId());
         menuComboRepository.deleteByIdMenu(menuActual.getId());
 
-        // Guardar los platillos seleccionados.
+        // Guardar los platillos seleccionados con su precio del catálogo.
         for (Long idPlatillo : platillos) {
 
             Platillo platillo = platilloService.obtenerPorId(idPlatillo)
@@ -321,15 +310,13 @@ public class MenuService {
             MenuPlatillo menuPlatillo = new MenuPlatillo();
             menuPlatillo.setIdMenu(menuActual.getId());
             menuPlatillo.setIdPlatillo(platillo.getId());
-            menuPlatillo.setPrecioPublicado(
-                    preciosPorPlatillo.get(idPlatillo)
-            );
+            menuPlatillo.setPrecioPublicado(platillo.getPrecio());
             menuPlatillo.setDisponibilidad(true);
 
             menuPlatilloRepository.save(menuPlatillo);
         }
 
-        // Guardar los combos seleccionados.
+        // Guardar los combos seleccionados con su precio del catálogo.
         for (Long idCombo : combos) {
 
             Combo combo = comboService.obtenerPorId(idCombo)
@@ -338,7 +325,7 @@ public class MenuService {
             MenuCombo menuCombo = new MenuCombo();
             menuCombo.setIdMenu(menuActual.getId());
             menuCombo.setIdCombo(combo.getId());
-            menuCombo.setPrecioPublicado(preciosPorCombo.get(idCombo));
+            menuCombo.setPrecioPublicado(combo.getPrecio());
             menuCombo.setDisponibilidad(true);
 
             menuComboRepository.save(menuCombo);
@@ -352,9 +339,7 @@ public class MenuService {
             String tipoServicio,
             LocalTime limiteHora,
             List<Long> idsPlatillos,
-            Map<Long, BigDecimal> preciosPlatillos,
-            List<Long> idsCombos,
-            Map<Long, BigDecimal> preciosCombos) {
+            List<Long> idsCombos) {
 
         PeriodoServicio periodo = obtenerOCrearPeriodo(
                 fecha,
@@ -367,9 +352,7 @@ public class MenuService {
         actualizarContenidoMenu(
                 menu,
                 idsPlatillos,
-                preciosPlatillos,
-                idsCombos,
-                preciosCombos
+                idsCombos
         );
 
         return menu;
@@ -528,14 +511,19 @@ public class MenuService {
                             .obtenerPorId(elemento.getIdPlatillo())
                             .orElseThrow();
 
+                    // Validar disponibilidad en menú y catálogo.
+                    boolean disponible =
+                            Boolean.TRUE.equals(elemento.getDisponibilidad())
+                                    && Boolean.TRUE.equals(platillo.getDisponibilidad());
+
                     return new PlatilloMenuDTO(
                             platillo.getId(),
                             platillo.getNombre(),
                             platillo.getDescripcion(),
                             platillo.getImagen(),
                             platillo.getCategoria(),
-                            elemento.getPrecioPublicado(),
-                            elemento.getDisponibilidad()
+                            platillo.getPrecio(),
+                            disponible
                     );
                 })
                 .toList();
@@ -563,13 +551,40 @@ public class MenuService {
                             .obtenerPorId(elemento.getIdCombo())
                             .orElseThrow();
 
+                    // Validar disponibilidad del combo.
+                    boolean comboDisponible =
+                            Boolean.TRUE.equals(elemento.getDisponibilidad())
+                                    && Boolean.TRUE.equals(combo.getDisponibilidad());
+
+                    // Validar disponibilidad de todos sus componentes.
+                    List<ComboPlatillo> componentes =
+                            comboService.obtenerComponentes(combo.getId());
+
+                    boolean componentesDisponibles =
+                            componentes != null
+                                    && !componentes.isEmpty()
+                                    && componentes.stream().allMatch(componente ->
+                                    platilloService.obtenerPorId(
+                                                    componente.getIdPlatillo()
+                                            )
+                                            .map(platillo ->
+                                                    Boolean.TRUE.equals(
+                                                            platillo.getDisponibilidad()
+                                                    )
+                                            )
+                                            .orElse(false)
+                            );
+
+                    boolean disponible =
+                            comboDisponible && componentesDisponibles;
+
                     return new ComboMenuDTO(
                             combo.getId(),
                             combo.getNombre(),
                             combo.getDescripcion(),
                             combo.getImagen(),
-                            elemento.getPrecioPublicado(),
-                            elemento.getDisponibilidad()
+                            combo.getPrecio(),
+                            disponible
                     );
                 })
                 .toList();

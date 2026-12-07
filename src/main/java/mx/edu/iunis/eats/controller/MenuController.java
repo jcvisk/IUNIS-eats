@@ -1,4 +1,3 @@
-
 package mx.edu.iunis.eats.controller;
 
 import mx.edu.iunis.eats.domain.*;
@@ -15,6 +14,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import jakarta.servlet.http.HttpSession;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ public class MenuController {
     private NotificacionRepository notificacionRepository;
 
     @GetMapping("/menu")
-    public String showMenu(Model model) {
+    public String showMenu(Model model, HttpSession session) {
 
         LocalDate fechaHoy = LocalDate.now();
 
@@ -109,6 +110,28 @@ public class MenuController {
                         "ALMUERZO"
                 )
         );
+
+        // Recuperar el carrito de la sesión
+        @SuppressWarnings("unchecked")
+        List<CarritoItem> carrito =
+                (List<CarritoItem>) session.getAttribute("carrito");
+
+        // Calcular cantidad y total
+        int cantidadCarrito = 0;
+        BigDecimal totalCarrito = BigDecimal.ZERO;
+
+        if (carrito != null) {
+            cantidadCarrito = carrito.stream()
+                    .mapToInt(CarritoItem::getCantidad)
+                    .sum();
+
+            totalCarrito = carrito.stream()
+                    .map(CarritoItem::getSubtotal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        model.addAttribute("cantidadCarrito", cantidadCarrito);
+        model.addAttribute("totalCarrito", totalCarrito);
 
         return "estudiante/menu";
     }

@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -160,49 +159,18 @@ public class AdminMenuController {
             @RequestParam LocalTime horaLimite,
             @RequestParam(required = false) List<Long> idsPlatillos,
             @RequestParam(required = false) List<Long> idsCombos,
-            @RequestParam Map<String, String> parametros,
             RedirectAttributes redirectAttributes) {
 
         String tipo = validarTipo(tipoServicio);
 
         try {
-            Map<Long, BigDecimal> preciosPlatillos = new HashMap<>();
-            Map<Long, BigDecimal> preciosCombos = new HashMap<>();
-
-            for (Map.Entry<String, String> parametro : parametros.entrySet()) {
-
-                String nombre = parametro.getKey();
-                String valor = parametro.getValue();
-
-                if (nombre.startsWith("precioPlatillo_")
-                        && valor != null && !valor.isBlank()) {
-
-                    Long id = Long.parseLong(
-                            nombre.substring("precioPlatillo_".length())
-                    );
-
-                    preciosPlatillos.put(id, new BigDecimal(valor));
-                }
-
-                if (nombre.startsWith("precioCombo_")
-                        && valor != null && !valor.isBlank()) {
-
-                    Long id = Long.parseLong(
-                            nombre.substring("precioCombo_".length())
-                    );
-
-                    preciosCombos.put(id, new BigDecimal(valor));
-                }
-            }
 
             menuService.guardarMenuCompleto(
                     fechaServicio,
                     tipo,
                     horaLimite,
                     idsPlatillos,
-                    preciosPlatillos,
-                    idsCombos,
-                    preciosCombos
+                    idsCombos
             );
 
             redirectAttributes.addFlashAttribute(
@@ -210,13 +178,8 @@ public class AdminMenuController {
                     "El menú se guardó correctamente como borrador."
             );
 
-        } catch (NumberFormatException e) {
-            redirectAttributes.addFlashAttribute(
-                    "mensajeError",
-                    "Revisa que los precios y los identificadores sean válidos."
-            );
-
         } catch (IllegalArgumentException e) {
+
             redirectAttributes.addFlashAttribute(
                     "mensajeError",
                     e.getMessage()

@@ -1,43 +1,41 @@
-
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(content)">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(content)">
 <head>
     <meta name="_csrf" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title th:text="${pageTitle} + ' · IUNIS Eats'">IUNIS Eats</title>
-
     <link rel="icon" type="image/png" th:href="@{/images/logo-iunis-eats.png}">
+    <!-- PWA Manifest -->
     <link rel="manifest" th:href="@{/manifest.json}">
     <meta name="theme-color" content="#1A4D1A">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700;900&family=Outfit:wght@700;800;900&display=swap"
-          rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700;900&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css?v=3}">
 </head>
-
 <body class="layout-estudiante">
 
+<!-- ===== NAVBAR ===== -->
 <header class="navbar-estudiante">
-
     <a th:href="@{/menu}" class="navbar-brand">
-        <img th:src="@{/images/logo-iunis-eats.png}"
-             alt="IUNIS Eats"
-             class="brand-logo">
+        <img th:src="@{/images/logo-iunis-eats.png}" alt="IUNIS Eats" class="brand-logo">
     </a>
-
+    <!-- Dentro de tu <div class="navbar-actions"> -->
     <div class="navbar-actions">
 
-        <!-- Notificaciones -->
+    <button onclick="activarNotificaciones()"
+            class="btn-outline-sm"
+            style="margin-right: 8px;">
+        Activar Push
+    </button>
+
+        <!-- Botón de Notificaciones -->
         <a th:href="@{/notificaciones}"
            class="btn-outline-sm"
-           style="text-decoration: none; margin-right: 8px; display: inline-flex; align-items: center; gap: 6px;">
+           style="text-decoration: none; margin-right: 8px;
+          display: inline-flex; align-items: center; gap: 6px;">
 
             <svg xmlns="http://www.w3.org/2000/svg"
                  width="20" height="20"
@@ -55,10 +53,11 @@
             Notificaciones
         </a>
 
-        <!-- Menú -->
+        <!-- Botón de Menú -->
         <a th:href="@{/menu}"
            class="btn-outline-sm"
-           style="text-decoration: none; margin-right: 8px; display: inline-flex; align-items: center; gap: 6px;">
+           style="text-decoration: none; margin-right: 8px;
+          display: inline-flex; align-items: center; gap: 6px;">
 
             <svg xmlns="http://www.w3.org/2000/svg"
                  width="20" height="20"
@@ -78,39 +77,41 @@
             Menú
         </a>
 
-        <!-- Carrito con contador -->
+        <!-- Botón de Carrito con contador -->
         <a th:href="@{/carrito}"
            class="btn-outline-sm"
-           style="text-decoration: none; margin-right: 8px; display: inline-flex; align-items: center; gap: 6px;">
+           style="text-decoration: none; margin-right: 8px;
+          display: inline-flex; align-items: center; gap: 6px;">
 
-            <span aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg"
-                     width="20" height="20"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round">
-                    <circle cx="9" cy="21" r="1"/>
-                    <circle cx="20" cy="21" r="1"/>
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                </svg>
-            </span>
-
+    <span aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="20"
+         height="20"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+        <circle cx="9" cy="21" r="1"/>
+        <circle cx="20" cy="21" r="1"/>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+    </svg>
+</span>
             Carrito
 
             <span id="carrito-contador"
                   class="badge-carrito"
                   th:style="${cantidadCarrito > 0} ? 'display: inline-flex;' : 'display: none;'"
                   th:text="${cantidadCarrito}">
-            </span>
+</span>
         </a>
 
-        <!-- Mis pedidos -->
+        <!-- Botón de Mis Pedidos -->
         <a th:href="@{/mis-pedidos}"
            class="btn-outline-sm"
-           style="text-decoration: none; margin-right: 8px; display: inline-flex; align-items: center; gap: 6px;">
+           style="text-decoration: none; margin-right: 8px;
+          display: inline-flex; align-items: center; gap: 6px;">
 
             <svg xmlns="http://www.w3.org/2000/svg"
                  width="20" height="20"
@@ -129,9 +130,8 @@
             Mis pedidos
         </a>
 
-        <!-- Cerrar sesión -->
+        <!-- Botón de Cerrar Sesión -->
         <form th:action="@{/logout}" method="post" style="margin: 0;">
-
             <button type="submit"
                     class="btn-outline-sm"
                     style="display: inline-flex; align-items: center; gap: 6px;">
@@ -153,43 +153,18 @@
                 Cerrar sesión
             </button>
         </form>
-
     </div>
 </header>
 
-<!-- Franja del periodo -->
+<!-- ===== FRANJA DE PERIODO (Opcional, se puede ocultar) ===== -->
 <div class="periodo-banner" th:if="${mostrarBanner != false}">
     Periodo abierto hasta las 13:00 hrs
 </div>
 
-<!-- Mensajes generales del sistema -->
-<div class="mensajes-sistema"
-     th:if="${successMessage != null or errorMessage != null}">
-
-    <div class="alert alert-success"
-         th:if="${successMessage != null}"
-         role="status"
-         aria-live="polite">
-
-        <span th:text="${successMessage}"></span>
-
-    </div>
-
-    <div class="alert alert-error"
-         th:if="${errorMessage != null}"
-         role="alert">
-
-        <span th:text="${errorMessage}"></span>
-
-    </div>
-
-</div>
-
-<!-- Contenido variable -->
+<!-- ===== CONTENIDO VARIABLE ===== -->
 <main class="contenido-estudiante">
     <div th:replace="${content}"></div>
 </main>
-
 <!-- Registro del Service Worker -->
 <script>
     if ('serviceWorker' in navigator) {
@@ -200,6 +175,58 @@
         });
     }
 </script>
+<!-- Script para activar Web Push -->
+<script>
+    // Función auxiliar para convertir la clave VAPID
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
 
+    async function activarNotificaciones() {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            alert('Tu navegador no soporta notificaciones push.');
+            return;
+        }
+
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+            alert('Permiso denegado. No podremos enviarte notificaciones.');
+            return;
+        }
+
+        const registration = await navigator.serviceWorker.ready;
+
+        const vapidPublicKey = 'BO48B_CkSbcg7PLFzoMb079SWJxIB0vDdLBF0xV24BaNFaBROiIg8aNx2PWzGy1bZ3XdMZAkxVLKgiul-ZENjUcI';
+
+        const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+        });
+
+        // Enviar la suscripción a tu backend
+        const response = await fetch('/push/subscribe', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                [document.querySelector('meta[name="_csrf_header"]').content]:
+                document.querySelector('meta[name="_csrf"]').content
+            },
+            body: JSON.stringify(subscription)
+        });
+
+        if (response.ok) {
+            alert('¡Notificaciones activadas con éxito!');
+        } else {
+            alert('Hubo un error al guardar la suscripción.');
+        }
+    }
+</script>
 </body>
 </html>

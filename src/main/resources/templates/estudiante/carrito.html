@@ -9,12 +9,108 @@
         <p class="eyebrow" style="color: var(--ambar);">Revisión</p>
         <h1 class="page-title">Tu pedido</h1>
     </div>
+    <div id="mensaje-carrito"
+         class="alert"
+         th:classappend="${error != null ? ' alert-error' : ' alert-success'}"
+         role="alert"
+         th:style="${(error != null and productoNoDisponible != true) or mensaje != null} ? 'display:flex;' : 'display:none;'"
+         th:text="${error != null ? error : (mensaje != null ? mensaje : '')}">
+    </div>
 
-    <div th:if="${error != null}" class="alert-error" style="background: var(--rojo-claro); color: var(--rojo); padding: 16px; border-radius: 12px; margin-bottom: 24px; font-weight: 600;" th:text="${error}"></div>
+    <!-- MODAL DE CAMBIO DE PRECIO -->
+    <div id="modal-cambio-precio"
+         class="modal-precio-overlay"
+         th:if="${confirmacionPreciosPendiente}"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="titulo-modal-precio">
 
-    <div class="dashboard-card" style="max-width: 800px; margin: 0 auto; padding: 32px;">
+        <div class="modal-precio-card">
 
-        <div th:if="${carrito != null and !carrito.isEmpty()}">
+            <div class="modal-precio-icono" aria-hidden="true">
+                !
+            </div>
+
+            <h2 id="titulo-modal-precio">
+                Cambio de precio detectado
+            </h2>
+
+            <p>
+                El precio de uno o más productos de tu carrito ha cambiado
+                desde que los agregaste.
+            </p>
+
+            <div class="modal-precio-nota">
+                Se han actualizado los importes. Revisa las nuevas cantidades
+                y el total antes de confirmar tu pedido.
+            </div>
+
+            <div class="modal-precio-acciones">
+
+                <button type="button"
+                        id="btn-volver-carrito"
+                        class="btn-outline">
+                    Volver al carrito
+                </button>
+
+                <button type="submit"
+                        form="form-confirmar-pedido"
+                        class="btn-primary">
+                    Confirmar pedido
+                </button>
+
+            </div>
+        </div>
+    </div>
+    <!-- FIN DEL MODAL DE CAMBIO DE PRECIO -->
+
+
+    <!-- MODAL DE PRODUCTO NO DISPONIBLE -->
+    <div id="modal-producto-no-disponible"
+         class="modal-precio-overlay"
+         th:attr="data-mostrar=${productoNoDisponible == true}"
+         hidden
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="titulo-modal-disponibilidad">
+
+        <div class="modal-precio-card">
+
+            <div class="modal-precio-icono" aria-hidden="true">
+                !
+            </div>
+
+            <h2 id="titulo-modal-disponibilidad">
+                Producto no disponible
+            </h2>
+
+            <p id="mensaje-modal-no-disponible">
+                Uno o más productos de tu carrito ya no están disponibles.
+            </p>
+
+            <div class="modal-precio-nota">
+                Revisa tu carrito y elimina o ajusta los productos que ya no
+                estén disponibles antes de confirmar tu pedido.
+            </div>
+
+            <div class="modal-precio-acciones">
+
+                <button type="button"
+                        id="btn-cerrar-modal-no-disponible"
+                        class="btn-primary">
+                    Entendido
+                </button>
+
+            </div>
+        </div>
+    </div>
+    <!-- FIN DEL MODAL DE PRODUCTO NO DISPONIBLE -->
+
+
+    <div class="card-platillo"
+         style="padding: 24px; max-width: 800px; margin: 0 auto;">
+        <div id="carrito-contenido"
+             th:if="${carrito != null and !carrito.isEmpty()}">
 
             <!-- Servicio seleccionado (Desayuno/Almuerzo) -->
             <div style="background: var(--verde-claro); color: var(--verde); padding: 16px; border-radius: 12px; margin-bottom: 24px; font-weight: 600; display: flex; gap: 8px;">
@@ -22,84 +118,412 @@
                 <span th:text="${tipoServicioCarrito == 'DESAYUNO' ? 'Desayuno' : 'Almuerzo'}">Desayuno</span>
                 <span th:if="${fechaServicioCarrito != null}" th:text="' — ' + ${#temporals.format(fechaServicioCarrito, 'dd/MM/yyyy')}"></span>
             </div>
-
-            <!-- Lista de productos -->
-            <div th:each="item : ${carrito}" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--borde-suave); padding: 20px 0;">
+            <!-- Lista de items -->
+            <div th:each="item : ${carrito}"
+                 th:attr="data-id=${item.idCombo != null ? item.idCombo : item.idPlatillo},
+                          data-tipo=${item.idCombo != null ? 'combo' : 'platillo'}"
+                 class="carrito-item"
+                 style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--borde); padding: 16px 0;">
 
                 <div>
-                    <h3 style="margin: 0; font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--texto);" th:text="${item.nombre}">Nombre</h3>
-                    <p style="color: var(--texto-sec); font-size: 0.9rem; margin: 4px 0 0 0;" th:text="'$' + ${#numbers.formatDecimal(item.precio, 1, 2)} + ' c/u'">$0.00 c/u</p>
+                    <h3 style="margin: 0;" th:text="${item.nombre}">
+                        Nombre
+                    </h3>
+
+                    <p style="color: var(--texto-sec); font-size: 0.875rem; margin: 4px 0;"
+                       th:text="'$' + ${#numbers.formatDecimal(item.precio, 1, 2)} + ' c/u'">
+                        $0.00 c/u
+                    </p>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 16px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
 
-                    <!-- Restar Platillo -->
-                    <form th:if="${item.idCombo == null}" th:action="@{/carrito/restar/{id}(id=${item.idPlatillo})}" method="post" style="margin: 0;">
-                        <button type="submit" class="btn-restar">−</button>
-                    </form>
+                    <!-- Controles de cantidad -->
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
 
-                    <!-- Restar Combo -->
-                    <form th:if="${item.idCombo != null}" th:action="@{/carrito/restar-combo/{id}(id=${item.idCombo})}" method="post" style="margin: 0;">
-                        <button type="submit" class="btn-restar">−</button>
-                    </form>
+                        <!-- Restar -->
+                        <form th:if="${item.idCombo != null}"
+                              th:action="@{/carrito/restar-combo/{id}(id=${item.idCombo})}"
+                              method="post"
+                              style="margin: 0;">
+                            <button type="submit" class="btn-restar">−</button>
+                        </form>
 
-                    <span style="font-weight: 700; font-size: 1.1rem; min-width: 20px; text-align: center;" th:text="${item.cantidad}">1</span>
+                        <form th:if="${item.idPlatillo != null}"
+                              th:action="@{/carrito/restar/{id}(id=${item.idPlatillo})}"
+                              method="post"
+                              style="margin: 0;">
+                            <button type="submit" class="btn-restar">−</button>
+                        </form>
 
-                    <!-- Aumentar Platillo -->
-                    <form th:if="${item.idCombo == null}" th:action="@{/carrito/aumentar/{id}(id=${item.idPlatillo})}" method="post" style="margin: 0;">
-                        <button type="submit" class="btn-restar">+</button>
-                    </form>
+                        <!-- Cantidad -->
+                        <span class="cantidad-item"
+                              style="font-weight: 600; font-size: 1.1rem; min-width: 24px; text-align: center;"
+                              th:text="${item.cantidad}">
+                            1
+                        </span>
 
-                    <!-- Aumentar Combo -->
-                    <form th:if="${item.idCombo != null}" th:action="@{/carrito/aumentar-combo/{id}(id=${item.idCombo})}" method="post" style="margin: 0;">
-                        <button type="submit" class="btn-restar">+</button>
-                    </form>
+                        <!-- Aumentar -->
+                        <form th:if="${item.idCombo != null}"
+                              th:action="@{/carrito/aumentar-combo/{id}(id=${item.idCombo})}"
+                              method="post"
+                              style="margin: 0;">
+                            <button type="submit" class="btn-restar">+</button>
+                        </form>
+
+                        <form th:if="${item.idPlatillo != null}"
+                              th:action="@{/carrito/aumentar/{id}(id=${item.idPlatillo})}"
+                              method="post"
+                              style="margin: 0;">
+                            <button type="submit" class="btn-restar">+</button>
+                        </form>
+
+                    </div>
 
                     <!-- Subtotal -->
-                    <strong style="color: var(--ambar); min-width: 80px; text-align: right; font-size: 1.1rem;" th:text="'$' + ${#numbers.formatDecimal(item.subtotal, 1, 2)}">$0.00</strong>
+                    <strong class="subtotal-item"
+                            style="color: var(--ambar); min-width: 60px; text-align: right;"
+                            th:text="'$' + ${#numbers.formatDecimal(item.subtotal, 1, 2)}">
+                        $0.00
+                    </strong>
                 </div>
             </div>
 
             <!-- Total -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 20px; border-top: 2px solid var(--verde);">
-                <h2 style="margin: 0; font-family: 'Outfit', sans-serif; font-size: 1.5rem; color: var(--verde);">Total a pagar</h2>
-                <h2 style="margin: 0; font-family: 'Outfit', sans-serif; font-size: 2rem; color: var(--ambar);" th:text="'$' + ${#numbers.formatDecimal(total, 1, 2)}">$0.00</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--verde);">
+
+                <h2 style="margin: 0; font-size: 1.25rem;">
+                    Total a pagar
+                </h2>
+
+                <h2 class="total-carrito"
+                    style="margin: 0; color: var(--ambar);"
+                    th:text="'$' + ${#numbers.formatDecimal(total, 1, 2)}">
+                    $0.00
+                </h2>
             </div>
 
-            <!-- Aviso de pago -->
-            <div style="background: var(--ambar-claro); color: var(--ambar-oscuro); padding: 16px; border-radius: 12px; margin-top: 24px; font-weight: 500;">
+            <div class="notice"
+                 style="background: var(--ambar-claro); border-left-color: var(--ambar); margin-top: 24px; padding: 12px; border-radius: 4px;">
+
                 El pago se realiza directamente en la cafetería al momento de recoger tu pedido.
             </div>
 
             <!-- Botones -->
-            <div style="margin-top: 32px; display: flex; flex-direction: column; gap: 12px;">
-                <form th:action="@{/carrito/confirmar}" method="post" style="margin: 0;">
-                    <button type="submit" class="btn-ambar-lg" style="width: 100%; padding: 18px; font-size: 1.1rem; border-radius: 50px; font-weight: 700;">
-                        Confirmar pedido
-                    </button>
-                </form>
+            <form id="form-confirmar-pedido"
+                  th:action="@{/carrito/confirmar}"
+                  method="post"
+                  style="margin-top: 24px; display: flex; flex-direction: column; gap: 12px;">
+
+                <button type="submit"
+                        class="btn-primary btn-full"
+                        style="padding: 14px;">
+                    Confirmar pedido
+                </button>
 
                 <a th:href="@{/menu}" class="btn-outline" style="text-align: center; padding: 16px; border-radius: 50px; text-decoration: none; font-weight: 600;">
                     Seguir consultando
                 </a>
+            </form>
+            <!-- Vaciar carrito -->
+            <form id="form-vaciar-carrito"
+                  th:action="@{/carrito/vaciar}"
+                  method="post"
+                  style="margin-top: 12px;">
 
-                <form th:action="@{/carrito/vaciar}" method="post" style="margin: 0;">
-                    <button type="submit" class="btn-outline" style="width: 100%; padding: 16px; border-radius: 50px; font-weight: 600; color: var(--rojo); border-color: var(--rojo);">
-                        Vaciar carrito
-                    </button>
-                </form>
-            </div>
+                <button type="submit" class="btn-cancelar btn-full">
+                    Vaciar carrito
+                </button>
+            </form>
+
         </div>
 
-        <!-- Carrito vacío -->
-        <div th:if="${carrito == null or carrito.isEmpty()}" style="text-align: center; padding: 40px 20px;">
-            <img th:src="@{/images/logo-iunis-eats.png}" alt="Vacío" style="height: 80px; margin: 0 auto 24px auto; opacity: 0.5;">
-            <h2 style="color: var(--texto); margin-bottom: 8px;">Tu carrito está vacío</h2>
-            <p style="color: var(--texto-sec); margin-bottom: 32px;">Parece que aún no has agregado nada.</p>
-            <a th:href="@{/menu}" class="btn-ambar-lg" style="padding: 14px 32px; border-radius: 50px; text-decoration: none; font-weight: 600;">Ir al menú</a>
+        <div id="carrito-vacio"
+             class="empty-state"
+             th:style="${carrito == null or carrito.isEmpty()} ? 'display: block; text-align: center; padding: 40px;' : 'display: none; text-align: center; padding: 40px;'">
+
+            <h2 style="color: var(--texto-sec);">
+                Tu carrito está vacío
+            </h2>
+
+            <a th:href="@{/menu}"
+               class="btn-primary"
+               style="margin-top: 16px;">
+                Ir al menú
+            </a>
         </div>
 
     </div>
+
+
+    <!-- MODAL PARA VACIAR CARRITO -->
+    <!-- Ahora está fuera de #carrito-contenido y de .card-platillo -->
+    <div id="modal-vaciar-carrito"
+         class="modal-vaciar-overlay"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="titulo-modal-vaciar"
+         hidden>
+
+        <div class="modal-vaciar-card">
+
+            <div class="modal-vaciar-icono" aria-hidden="true">
+                !
+            </div>
+
+            <h2 id="titulo-modal-vaciar">
+                ¿Vaciar carrito?
+            </h2>
+
+            <p>
+                ¿Estás seguro de que deseas eliminar todos los artículos
+                de tu carrito? Esta acción no se puede deshacer.
+            </p>
+
+            <div class="modal-vaciar-nota">
+                Si continúas, se eliminarán todos los platillos y combos
+                que has agregado a tu carrito.
+            </div>
+
+            <div class="modal-vaciar-acciones">
+
+                <button type="button"
+                        id="cancelar-vaciar"
+                        class="btn-outline">
+                    Cancelar
+                </button>
+
+                <button type="button"
+                        id="confirmar-vaciar"
+                        class="btn-danger">
+                    Sí, vaciar carrito
+                </button>
+
+            </div>
+        </div>
+    </div>
+    <!-- FIN DEL MODAL PARA VACIAR CARRITO -->
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Modal de cambio de precio
+            const modalPrecio = document.getElementById('modal-cambio-precio');
+            const btnVolverCarrito = document.getElementById('btn-volver-carrito');
+
+            if (modalPrecio && btnVolverCarrito) {
+
+                btnVolverCarrito.addEventListener('click', function () {
+                    modalPrecio.hidden = true;
+                });
+
+                btnVolverCarrito.focus();
+            }
+
+
+            // NUEVO: Modal de producto no disponible
+            const modalNoDisponible =
+                document.getElementById('modal-producto-no-disponible');
+
+            const mensajeModalNoDisponible =
+                document.getElementById('mensaje-modal-no-disponible');
+
+            const btnCerrarModalNoDisponible =
+                document.getElementById('btn-cerrar-modal-no-disponible');
+
+            function mostrarModalNoDisponible(texto) {
+
+                if (!modalNoDisponible) return;
+
+                if (mensajeModalNoDisponible && texto) {
+                    mensajeModalNoDisponible.textContent = texto;
+                }
+
+                modalNoDisponible.hidden = false;
+
+                if (btnCerrarModalNoDisponible) {
+                    btnCerrarModalNoDisponible.focus();
+                }
+            }
+
+            if (btnCerrarModalNoDisponible) {
+                btnCerrarModalNoDisponible.addEventListener('click', function () {
+                    modalNoDisponible.hidden = true;
+                });
+            }
+
+            // Mostrar el modal si el controlador indicó que el producto
+            // dejó de estar disponible al confirmar el pedido.
+            if (modalNoDisponible
+                && modalNoDisponible.dataset.mostrar === 'true') {
+
+                const mensajeCarrito =
+                    document.getElementById('mensaje-carrito');
+
+                mostrarModalNoDisponible(
+                    mensajeCarrito ? mensajeCarrito.textContent.trim() : null
+                );
+            }
+
+
+            // Modal para vaciar el carrito
+            const formVaciar = document.getElementById('form-vaciar-carrito');
+            const modalVaciar = document.getElementById('modal-vaciar-carrito');
+            const btnCancelarVaciar = document.getElementById('cancelar-vaciar');
+            const btnConfirmarVaciar = document.getElementById('confirmar-vaciar');
+
+            let confirmarVaciado = false;
+
+            if (formVaciar && modalVaciar && btnCancelarVaciar && btnConfirmarVaciar) {
+
+                formVaciar.addEventListener('submit', function (event) {
+                    if (!confirmarVaciado) {
+                        event.preventDefault();
+                        modalVaciar.hidden = false;
+                        btnConfirmarVaciar.focus();
+                    }
+                });
+
+                btnCancelarVaciar.addEventListener('click', function () {
+                    modalVaciar.hidden = true;
+                    formVaciar.querySelector('button[type="submit"]').focus();
+                });
+
+                btnConfirmarVaciar.addEventListener('click', function () {
+                    confirmarVaciado = true;
+                    formVaciar.requestSubmit();
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && !modalVaciar.hidden) {
+                        modalVaciar.hidden = true;
+                        formVaciar.querySelector('button[type="submit"]').focus();
+                    }
+                });
+            }
+
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+            const contenido = document.getElementById('carrito-contenido');
+            const vacio = document.getElementById('carrito-vacio');
+            const mensaje = document.getElementById('mensaje-carrito');
+            const navbarCount = document.getElementById('carrito-contador');
+
+
+            // Actualiza el contador del menú.
+            function actualizarContador(count) {
+                if (navbarCount) {
+                    navbarCount.textContent = count;
+                    navbarCount.style.display = count > 0 ? 'inline-flex' : 'none';
+                }
+            }
+
+
+            // Escucha únicamente los formularios de aumentar y restar.
+            document.querySelectorAll('#carrito-contenido .carrito-item form')
+                .forEach(form => {
+
+                    form.addEventListener('submit', async event => {
+
+                        event.preventDefault();
+
+                        const button = form.querySelector('button[type="submit"]');
+                        button.disabled = true;
+
+                        try {
+
+                            const headers = {
+                                'Accept': 'application/json'
+                            };
+
+                            if (csrfToken && csrfHeader) {
+                                headers[csrfHeader] = csrfToken;
+                            }
+
+                            const response = await fetch(form.action, {
+                                method: 'POST',
+                                headers: headers
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('No se pudo actualizar el carrito.');
+                            }
+
+                            const data = await response.json();
+
+                            if (!data.success) {
+
+                                // NUEVO: si el error es de disponibilidad,
+                                // mostrar el modal en lugar del mensaje normal.
+                                if (data.noDisponible) {
+                                    mostrarModalNoDisponible(data.mensaje);
+                                } else if (mensaje) {
+                                    mensaje.className = 'alert alert-error';
+                                    mensaje.textContent =
+                                        data.mensaje || 'No se pudo actualizar el carrito.';
+                                    mensaje.style.display = 'flex';
+                                }
+
+                                return;
+                            }
+
+                            if (mensaje) {
+                                mensaje.textContent = '';
+                                mensaje.style.display = 'none';
+                            }
+
+                            const fila = form.closest('.carrito-item');
+
+                            if (data.eliminado) {
+                                fila.remove();
+                            } else {
+                                fila.querySelector('.cantidad-item').textContent =
+                                    data.cantidad;
+
+                                fila.querySelector('.subtotal-item').textContent =
+                                    '$' + data.subtotal.toFixed(2);
+                            }
+
+                            // Actualiza el total sin eliminar su etiqueta.
+                            const totalElement =
+                                document.querySelector('.total-carrito');
+
+                            if (totalElement) {
+                                totalElement.textContent =
+                                    totalElement.textContent.replace(
+                                        /\$[\d,.]+/,
+                                        '$' + data.total.toFixed(2)
+                                    );
+                            }
+
+                            actualizarContador(data.count);
+
+                            // Muestra el estado vacío cuando ya no hay productos.
+                            if (data.count === 0) {
+                                if (contenido) contenido.style.display = 'none';
+                                if (vacio) vacio.style.display = 'block';
+                            }
+
+                        } catch (error) {
+
+                            console.error(error);
+
+                            if (mensaje) {
+                                mensaje.className = 'alert alert-error';
+                                mensaje.textContent = error.message;
+                                mensaje.style.display = 'flex';
+                            }
+
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+                });
+        });
+    </script>
 </th:block>
 
 </body>

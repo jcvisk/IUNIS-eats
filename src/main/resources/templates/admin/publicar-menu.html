@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/base-admin :: layout(~{::content})}">
@@ -5,69 +6,349 @@
 
 <th:block th:fragment="content">
 
-    <div class="page-header-admin" style="align-items: flex-start; flex-direction: column; gap: 4px;">
-        <h1 class="page-title-admin" style="margin-bottom: 0;">Publicar menú del día</h1>
-        <p style="color: var(--texto-sec); font-size: 0.875rem; margin: 0;">Configura el periodo y selecciona los platillos que estarán disponibles hoy.</p>
-    </div>
+    <div class="page-header-admin"
+         style="align-items: flex-start; flex-direction: column; gap: 4px;">
 
-    <!-- Bloque de configuración -->
-    <div class="config-periodo">
-        <div class="config-campos">
-            <div class="campo-inline">
-                <label>Fecha del servicio</label>
-                <input type="date" id="fechaServicio" style="min-width: 140px;">
-            </div>
-            <div class="campo-inline">
-                <label>Hora límite para recibir pedidos</label>
-                <input type="time" id="horaLimite" value="13:00" style="min-width: 120px;">
-            </div>
-        </div>
-        <button type="button" class="btn-ambar btn-publicar" style="margin-left: auto;">
+        <h1 class="page-title-admin" style="margin-bottom: 0;">
             Publicar menú del día
-        </button>
-    </div>
+        </h1>
 
-    <!-- Bloque de selección -->
-    <div class="bloque-menu" style="margin-top: 24px;">
-        <div class="bloque-menu-header" style="background-color: #FAFAFA;">
-            <h2 class="bloque-menu-title" style="font-size: 1.1rem;">Selección de platillos</h2>
-            <span class="bloque-menu-hint">Desmarca los que no quieras incluir hoy</span>
+        <div th:if="${mensajeExito}"
+             class="alert alert-success"
+             th:text="${mensajeExito}">
         </div>
 
-        <table class="tabla-admin tabla-menu">
-            <thead>
-            <tr>
-                <th style="width: 40px; text-align: center;">Sel.</th>
-                <th>Platillo</th>
-                <th>Categoría</th>
-                <th>Precio</th>
-                <th>Estado base</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="p : ${platillos}">
-                <td style="text-align: center;">
-                    <!-- Checkbox estilizado de forma nativa -->
-                    <input type="checkbox" class="check-menu" th:checked="${p.disponibilidad}" style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--verde);">
-                </td>
-                <td style="font-weight: 500;" th:text="${p.nombre}">Nombre</td>
-                <td style="color: var(--texto-sec);" th:text="${p.categoria}">Categoría</td>
-                <td class="celda-precio" th:text="'$' + ${#numbers.formatDecimal(p.precio, 1, 2)}">$0.00</td>
-                <td>
-                    <span th:if="${p.disponibilidad}" class="estado-incluido">Disponible</span>
-                    <span th:unless="${p.disponibilidad}" class="estado-excluido">Agotado</span>
-                </td>
-            </tr>
-            <!-- Estado vacío contextual -->
-            <tr th:if="${platillos == null or platillos.isEmpty()}">
-                <td colspan="5" class="tabla-vacia">
-                    No hay platillos en el catálogo. <br>
-                    <a th:href="@{/admin/platillos/nuevo}" style="color: var(--ambar); font-weight: 600; margin-top: 8px; display: inline-block;">Crea un platillo aquí</a>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <div th:if="${mensajeError}"
+             class="alert alert-danger"
+             th:text="${mensajeError}">
+        </div>
+
+        <p style="color: var(--texto-sec); font-size: 0.875rem; margin: 0;">
+            Configura el periodo y selecciona los platillos disponibles.
+        </p>
     </div>
+
+    <form th:action="@{/admin/publicar-menu}" method="post">
+
+        <!-- Configuración del periodo -->
+        <div class="config-periodo">
+            <div class="config-campos">
+
+                <div class="campo-inline">
+                    <label for="tipoServicio">Tipo de servicio</label>
+
+                    <select id="tipoServicio"
+                            name="tipoServicio"
+                            required
+                            style="min-width: 150px;"
+                            onchange="cambiarServicio(this.value)">
+
+                        <option value="DESAYUNO"
+                                th:selected="${tipoServicio == 'DESAYUNO'}">
+                            Desayuno
+                        </option>
+
+                        <option value="ALMUERZO"
+                                th:selected="${tipoServicio == 'ALMUERZO'}">
+                            Almuerzo
+                        </option>
+
+                    </select>
+                </div>
+
+                <div class="campo-inline">
+                    <label for="fechaServicio">Fecha del servicio</label>
+
+                    <input type="date"
+                           id="fechaServicio"
+                           name="fechaServicio"
+                           th:value="${fechaServicio}"
+                           required
+                           style="min-width: 140px;">
+                </div>
+
+                <div class="campo-inline">
+                    <label for="horaLimite">
+                        Hora límite para recibir pedidos
+                    </label>
+
+                    <input type="time"
+                           id="horaLimite"
+                           name="horaLimite"
+                           th:value="${horaLimite}"
+                           required
+                           style="min-width: 120px;">
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Selección de platillos -->
+        <div class="bloque-menu" style="margin-top: 24px;">
+
+            <div class="bloque-menu-header"
+                 style="background-color: #FAFAFA;">
+
+                <h2 class="bloque-menu-title" style="font-size: 1.1rem;">
+                    Selección de platillos
+                </h2>
+
+                <span class="bloque-menu-hint">
+                    Selecciona los platillos que estarán disponibles.
+                </span>
+
+            </div>
+
+            <table class="tabla-admin tabla-menu">
+
+                <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">Sel.</th>
+                    <th>Platillo</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Estado base</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="p : ${platillos}">
+
+                    <td style="text-align: center;">
+                        <input type="checkbox"
+                               class="check-menu"
+                               name="idsPlatillos"
+                               th:value="${p.id}"
+                               th:checked="${platillosSeleccionados.containsKey(p.id)}"
+                               style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--verde);">
+                    </td>
+
+                    <td style="font-weight: 500;"
+                        th:text="${p.nombre}">
+                        Nombre
+                    </td>
+
+                    <td style="color: var(--texto-sec);"
+                        th:text="${p.categoria}">
+                        Categoría
+                    </td>
+
+                    <td class="celda-precio">
+                        <input type="number"
+                               th:name="'precioPlatillo_' + ${p.id}"
+                               th:value="${platillosSeleccionados.containsKey(p.id) ? platillosSeleccionados.get(p.id).precioPublicado : p.precio}"
+                               min="0.01"
+                               step="0.01"
+                               style="width: 90px;">
+                    </td>
+
+                    <td>
+                        <span th:if="${p.disponibilidad}"
+                              class="estado-incluido">
+                            Disponible
+                        </span>
+
+                        <span th:unless="${p.disponibilidad}"
+                              class="estado-excluido">
+                            Agotado
+                        </span>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${platillos == null or platillos.isEmpty()}">
+                    <td colspan="5" class="tabla-vacia">
+                        No hay platillos en el catálogo.
+                        <br>
+
+                        <a th:href="@{/admin/platillos/nuevo}"
+                           style="color: var(--ambar); font-weight: 600; margin-top: 8px; display: inline-block;">
+                            Crea un platillo aquí
+                        </a>
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Selección de combos -->
+        <div class="bloque-menu" style="margin-top: 24px;">
+
+            <div class="bloque-menu-header"
+                 style="background-color: #FAFAFA;">
+
+                <h2 class="bloque-menu-title" style="font-size: 1.1rem;">
+                    Selección de combos
+                </h2>
+
+                <span class="bloque-menu-hint">
+                    Selecciona los combos que estarán disponibles.
+                </span>
+
+            </div>
+
+            <table class="tabla-admin tabla-menu">
+
+                <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">Sel.</th>
+                    <th>Combo</th>
+                    <th>Precio</th>
+                    <th>Estado base</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="c : ${combos}">
+
+                    <td style="text-align: center;">
+                        <input type="checkbox"
+                               class="check-menu"
+                               name="idsCombos"
+                               th:value="${c.id}"
+                               th:checked="${combosSeleccionados.containsKey(c.id)}"
+                               style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--verde);">
+                    </td>
+
+                    <td th:text="${c.nombre}">
+                        Nombre del combo
+                    </td>
+
+                    <td class="celda-precio">
+                        <input type="number"
+                               th:name="'precioCombo_' + ${c.id}"
+                               th:value="${combosSeleccionados.containsKey(c.id) ? combosSeleccionados.get(c.id).precioPublicado : c.precio}"
+                               min="0.01"
+                               step="0.01"
+                               required
+                               style="width: 90px;">
+                    </td>
+
+                    <td>
+                        <span th:if="${c.disponibilidad}"
+                              class="estado-incluido">
+                            Disponible
+                        </span>
+
+                        <span th:unless="${c.disponibilidad}"
+                              class="estado-excluido">
+                            Agotado
+                        </span>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${combos == null or combos.isEmpty()}">
+                    <td colspan="4" class="tabla-vacia">
+                        No hay combos registrados en el catálogo.
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Guardar menú -->
+        <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+            <button type="submit" class="btn-ambar btn-publicar">
+                Guardar menú
+            </button>
+        </div>
+
+    </form>
+
+    <!-- Publicar menú -->
+    <form th:if="${idMenu != null and estadoPublicacion == 'BORRADOR'}"
+          th:action="@{/admin/publicar-menu/publicar}"
+          method="post"
+          style="display: flex; justify-content: flex-end; margin-top: 12px;">
+
+        <input type="hidden"
+               name="idMenu"
+               th:value="${idMenu}">
+
+        <input type="hidden"
+               name="fechaServicio"
+               th:value="${fechaServicio}">
+
+        <input type="hidden"
+               name="tipoServicio"
+               th:value="${tipoServicio}">
+
+        <button type="submit" class="btn-ambar btn-publicar">
+            Publicar menú
+        </button>
+
+    </form>
+
+    <!-- Despublicar menú -->
+    <form th:if="${idMenu != null and estadoPublicacion == 'PUBLICADO'}"
+          th:action="@{/admin/publicar-menu/despublicar}"
+          method="post"
+          style="display: flex; justify-content: flex-end; margin-top: 12px;">
+
+        <input type="hidden"
+               name="idMenu"
+               th:value="${idMenu}">
+
+        <input type="hidden"
+               name="fechaServicio"
+               th:value="${fechaServicio}">
+
+        <input type="hidden"
+               name="tipoServicio"
+               th:value="${tipoServicio}">
+
+        <button type="submit"
+                class="btn-ambar btn-publicar"
+                onclick="return confirm('¿Estás seguro de que deseas despublicar este menú?');">
+            Despublicar menú
+        </button>
+
+    </form>
+
+    <!-- Cerrar periodo -->
+    <form th:if="${idPeriodo != null}"
+          th:action="@{/admin/periodo/cambiar-estado}"
+          method="post"
+          style="display: flex; justify-content: flex-end; margin-top: 12px;">
+
+        <input type="hidden"
+               name="idPeriodo"
+               th:value="${idPeriodo}">
+
+        <input type="hidden"
+               name="nuevoEstado"
+               value="CERRADO">
+
+        <input type="hidden"
+               name="tipoServicio"
+               th:value="${tipoServicio}">
+
+        <input type="hidden"
+               name="fechaServicio"
+               th:value="${fechaServicio}">
+
+        <button type="submit" class="btn-ambar btn-publicar">
+            Cerrar periodo de servicio
+        </button>
+
+    </form>
+
+    <script>
+        function cambiarServicio(tipo) {
+            const fecha = document.getElementById('fechaServicio').value;
+
+            window.location.href =
+                '/admin/publicar-menu?tipoServicio='
+                + encodeURIComponent(tipo)
+                + '&fechaServicio='
+                + encodeURIComponent(fecha);
+        }
+    </script>
 
 </th:block>
 

@@ -6,9 +6,10 @@
 <th:block th:fragment="content">
 
     <div class="page-header">
-        <p class="eyebrow" style="color: var(--ambar);">Revisión</p>
+        <p class="eyebrow">Revisión</p>
         <h1 class="page-title">Tu pedido</h1>
     </div>
+
     <div id="mensaje-carrito"
          class="alert"
          th:classappend="${error != null ? ' alert-error' : ' alert-success'}"
@@ -51,12 +52,6 @@
                         id="btn-volver-carrito"
                         class="btn-outline">
                     Volver al carrito
-                </button>
-
-                <button type="submit"
-                        form="form-confirmar-pedido"
-                        class="btn-primary">
-                    Confirmar pedido
                 </button>
 
             </div>
@@ -109,15 +104,26 @@
 
     <div class="card-platillo"
          style="padding: 24px; max-width: 800px; margin: 0 auto;">
+
         <div id="carrito-contenido"
              th:if="${carrito != null and !carrito.isEmpty()}">
 
-            <!-- Servicio seleccionado (Desayuno/Almuerzo) -->
-            <div style="background: var(--verde-claro); color: var(--verde); padding: 16px; border-radius: 12px; margin-bottom: 24px; font-weight: 600; display: flex; gap: 8px;">
-                <span>Servicio:</span>
-                <span th:text="${tipoServicioCarrito == 'DESAYUNO' ? 'Desayuno' : 'Almuerzo'}">Desayuno</span>
-                <span th:if="${fechaServicioCarrito != null}" th:text="' — ' + ${#temporals.format(fechaServicioCarrito, 'dd/MM/yyyy')}"></span>
+            <!-- Servicio seleccionado -->
+            <div class="notice"
+                 style="background: var(--ambar-claro); padding: 12px; border-radius: 4px; margin-bottom: 20px;">
+
+                <strong>Servicio:</strong>
+
+                <span th:text="${tipoServicioCarrito == 'DESAYUNO'
+                    ? 'Desayuno' : 'Almuerzo'}">
+                    Desayuno
+                </span>
+
+                <span th:if="${fechaServicioCarrito != null}"
+                      th:text="' — ' + ${#temporals.format(fechaServicioCarrito, 'dd/MM/yyyy')}">
+                </span>
             </div>
+
             <!-- Lista de items -->
             <div th:each="item : ${carrito}"
                  th:attr="data-id=${item.idCombo != null ? item.idCombo : item.idPlatillo},
@@ -186,6 +192,7 @@
                             th:text="'$' + ${#numbers.formatDecimal(item.subtotal, 1, 2)}">
                         $0.00
                     </strong>
+
                 </div>
             </div>
 
@@ -205,7 +212,6 @@
 
             <div class="notice"
                  style="background: var(--ambar-claro); border-left-color: var(--ambar); margin-top: 24px; padding: 12px; border-radius: 4px;">
-
                 El pago se realiza directamente en la cafetería al momento de recoger tu pedido.
             </div>
 
@@ -221,10 +227,13 @@
                     Confirmar pedido
                 </button>
 
-                <a th:href="@{/menu}" class="btn-outline" style="text-align: center; padding: 16px; border-radius: 50px; text-decoration: none; font-weight: 600;">
+                <a th:href="@{/menu}"
+                   class="btn-outline btn-full"
+                   style="text-align: center; padding: 14px;">
                     Seguir consultando
                 </a>
             </form>
+
             <!-- Vaciar carrito -->
             <form id="form-vaciar-carrito"
                   th:action="@{/carrito/vaciar}"
@@ -257,7 +266,6 @@
 
 
     <!-- MODAL PARA VACIAR CARRITO -->
-    <!-- Ahora está fuera de #carrito-contenido y de .card-platillo -->
     <div id="modal-vaciar-carrito"
          class="modal-vaciar-overlay"
          role="dialog"
@@ -322,7 +330,7 @@
             }
 
 
-            // NUEVO: Modal de producto no disponible
+            // Modal de producto no disponible
             const modalNoDisponible =
                 document.getElementById('modal-producto-no-disponible');
 
@@ -456,8 +464,6 @@
 
                             if (!data.success) {
 
-                                // NUEVO: si el error es de disponibilidad,
-                                // mostrar el modal en lugar del mensaje normal.
                                 if (data.noDisponible) {
                                     mostrarModalNoDisponible(data.mensaje);
                                 } else if (mensaje) {
@@ -524,6 +530,7 @@
                 });
         });
     </script>
+
 </th:block>
 
 </body>

@@ -19,7 +19,7 @@
              class="auth-logo">
 
         <h1>Registro de estudiante</h1>
-        <p class="auth-subtitle">Crea tu cuenta para pedir antes del receso.</p>
+        <p class="auth-subtitle">Usa tu correo institucional para crear tu cuenta.</p>
 
         <p class="alert"
            th:if="${formError}"
@@ -31,13 +31,13 @@
               method="post">
 
             <div class="campo">
-                <label for="userName">Número de control</label>
+                <label for="userName">Correo institucional</label>
                 <input id="userName"
-                       type="text"
+                       type="email"
                        th:field="*{userName}"
                        maxlength="255"
-                       autocomplete="username"
-                       placeholder="Ej. 20230145"
+                       autocomplete="email"
+                       placeholder="matricula@iunis.edu.mx"
                        required>
             </div>
 
@@ -53,7 +53,7 @@
             </div>
 
             <button class="btn-primary" type="submit">
-                Registrar cuenta
+                Enviar código de verificación
             </button>
 
         </form>

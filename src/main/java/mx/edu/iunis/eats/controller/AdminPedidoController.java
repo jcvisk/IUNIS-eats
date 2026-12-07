@@ -4,12 +4,15 @@ import mx.edu.iunis.eats.domain.DetallePedido;
 import mx.edu.iunis.eats.domain.Notificacion;
 import mx.edu.iunis.eats.domain.Pedido;
 import mx.edu.iunis.eats.domain.Platillo;
+import mx.edu.iunis.eats.domain.Combo;
+import mx.edu.iunis.eats.domain.PedidoEstadoEvent; // <-- NUEVO IMPORT
 import mx.edu.iunis.eats.repository.DetallePedidoRepository;
 import mx.edu.iunis.eats.repository.NotificacionRepository;
 import mx.edu.iunis.eats.repository.PedidoRepository;
 import mx.edu.iunis.eats.service.PlatilloService;
 import mx.edu.iunis.eats.service.ComboService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher; // <-- NUEVO IMPORT
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import mx.edu.iunis.eats.domain.Combo;
 
 @Controller
 @RequestMapping("/admin/pedidos")
@@ -39,6 +41,10 @@ public class AdminPedidoController {
 
     @Autowired
     private NotificacionRepository notificacionRepository;
+
+    // NUEVO: Inyectamos el publicador de eventos
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @GetMapping
     public String listarPedidos(@RequestParam(name = "idPedido", required = false) Long idPedido, Model model) {
@@ -88,14 +94,13 @@ public class AdminPedidoController {
         return "admin/pedidos";
     }
 
-    // ÚNICO método cambiarEstado (Ahora incluye la notificación)
     @PostMapping("/cambiar-estado/{id}")
     public String cambiarEstado(@PathVariable Long id, @RequestParam String nuevoEstado) {
         pedidoRepository.findById(id).ifPresent(pedido -> {
             pedido.setEstado(nuevoEstado);
             pedidoRepository.save(pedido);
 
-            // --- CREAMOS LA NOTIFICACIÓN PARA EL ESTUDIANTE ---
+            // 1. Guardamos la notificación in-app (la que ya tenías)
             Notificacion noti = new Notificacion();
             noti.setIdUsuario(pedido.getIdUsuario());
             noti.setIdPedido(pedido.getId());
@@ -103,10 +108,13 @@ public class AdminPedidoController {
             noti.setMensaje("Tu pedido #" + pedido.getId() + " ha cambiado al estado: " + nuevoEstado);
             noti.setFechaHora(LocalDateTime.now());
             noti.setLeida(false);
-
             notificacionRepository.save(noti);
-            // --------------------------------------------------
+
+            // 2. PUBLICAMOS EL EVENTO PARA ENVIAR EL PUSH
+            // Se ejecutará justo después de que todo se guarde exitosamente en la BD
+            eventPublisher.publishEvent(new PedidoEstadoEvent(pedido.getId(), pedido.getIdUsuario(), nuevoEstado));
         });
+
         return "redirect:/admin/pedidos?idPedido=" + id;
     }
 }

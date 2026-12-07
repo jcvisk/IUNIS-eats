@@ -33,3 +33,27 @@ self.addEventListener('fetch', (event) => {
         );
     }
 });
+// Escuchar el evento push desde el servidor
+self.addEventListener('push', event => {
+    const data = event.data ? event.data.text() : 'Nueva notificación de IUNIS Eats';
+
+    const options = {
+        body: data,
+        icon: '/images/logo-iunis-eats.png',
+        badge: '/images/logo-iunis-eats.png',
+        vibrate: [200, 100, 200],
+        data: { url: '/mis-pedidos' } // Al hacer clic, irá a sus pedidos
+    };
+
+    event.waitUntil(
+        self.registration.showNotification('IUNIS Eats', options)
+    );
+});
+
+// Al hacer clic en la notificación, abrir la app
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    event.waitUntil(
+        clients.openWindow(event.notification.data.url)
+    );
+});
